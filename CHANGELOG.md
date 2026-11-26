@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 1.13.2 | AC11 adopt Govna governance files v0.109.0 |
 | 1.13.1 | AC10 adopt Govna governance files v0.108.0 |
 | 1.13.0 | macfit st shows the update result when only the update cache write fails |
 | 1.12.0 | AC9 macfit st calls a release the latest only when it is the running version |
