@@ -3,7 +3,7 @@ module github.com/queone/macfit
 go 1.27.2
 
 require (
-	github.com/queone/gkit v0.96.0
+	github.com/queone/gkit v0.101.0
 	golang.org/x/term v0.46.0
 )
 

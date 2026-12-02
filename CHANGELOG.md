@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 1.14.0 | AC12 adopt Govna v0.110.0; AC13 macfit log, show, restore, purge, split warning |
 | 1.13.2 | AC11 adopt Govna governance files v0.109.0 |
 | 1.13.1 | AC10 adopt Govna governance files v0.108.0 |
 | 1.13.0 | macfit st shows the update result when only the update cache write fails |

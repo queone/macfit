@@ -30,7 +30,7 @@ func renderFixture(h *harness) (bashrc, gitcfg string) {
 	if _, err := st.AddVersion(e.ID, []byte("127.0.0.1 localhost\n"), "a"); err != nil {
 		h.t.Fatal(err)
 	}
-	if err := st.Save(); err != nil {
+	if _, err := st.SaveLogged(lockbox.SaveInfo{Host: "a", Action: "test setup", At: testNow}); err != nil {
 		h.t.Fatal(err)
 	}
 	st.Close()

@@ -275,7 +275,6 @@ Note: this rule does not prohibit batching independent commands.
 - Pause immediately when a Director-owned decision appears.
 - Prevent automatic advancement from authorizing Implement, Ratify, Package, release preparation, publication, delegation, or commits.
 - Keep Draft outside the AC phases.
-- Remove each AC passage that fails the sizing rules in `govna/ac-template.md` before completing Draft or a Refine that changed the AC.
 - Enter Audit automatically when Draft completes the active AC with populated scope and acceptance tests.
 - Keep an unscoped stub paused until the Director scopes it.
 - Start each governed AC cycle in Audit when the AC is ready for adversarial review.
@@ -483,7 +482,6 @@ Note: this rule does not prohibit batching independent commands.
 - Update only the files required for the task plus directly affected docs, all in the same commit.
 - Update affected docs in the same pass when a change adds a file, command, flag, or major decision.
 - Complete every mid-implementation decision change in one pass across files, docs, and tests.
-- Never leave a half-migrated state.
 - Update user-facing docs when commands, setup, workflows, outputs, published structure, or operating instructions change.
 - Update architecture, planning, or style docs only when materially affected.
 - End every AC doc with a `## Status` section using `PENDING`, `IN PROGRESS`, or `DEFERRED` with a reason.
@@ -519,7 +517,6 @@ Note: this rule does not prohibit batching independent commands.
 - Keep completions terse with flat bullets and a final `Awaiting <specific Director-initiated next>.` line.
 - Summarize the settled AC scope in at most one line of an Implement completion report.
 - Report every change that differs from or adds to the settled AC.
-- Report the AC word count in each Draft or Refine completion that changed the AC.
 - Focus completion summaries on changed behavior, material verification, findings, corrections, residual risks, and Director decisions.
 - Suppress routine repository labels, phase labels, phase mechanics, expected skips, duplicated status, and expected no-action confirmations.
 - Report suppressed workflow details only when exceptional or actionable.
@@ -533,7 +530,6 @@ Note: the Director triggers those actions; Ratify names what is pending.
 - Default to plain text.
 - Use tables or richer structure only when content clearly benefits.
 - Note skipped checks only when the omission is unusual or affects confidence.
-- Run every required validation gate.
 - Report successful routine gates only when they materially affect confidence.
 - Always report failures and skipped required gates.
 - Present architectural decisions to the director as: a recommendation when one viable option exists; two bounded options plus a recommendation when two exist; the best two plus a one-line note on the rest when more than two exist.
@@ -637,12 +633,6 @@ Note: the Director triggers those actions; Ratify names what is pending.
 - Comment public functions.
 - Avoid product or vendor names in identifiers.
 - Use product or vendor names only when an identifier names a real product-specific artifact or compatibility surface.
-
-### Tool Use
-
-- Send independent shell calls in a single message so they run in parallel.
-- Reuse content from files already in conversation context.
-- Reach for `Read` only to fetch unseen content or check for recent changes.
 
 ## Project Rules
 

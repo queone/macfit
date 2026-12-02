@@ -2,6 +2,39 @@
 
 > One section per release, newest first: what the release added, changed, removed, or deferred in the product, its design, and its code, and why. Governance, toolchain, and release mechanics stay in `CHANGELOG.md` and git. Settled design is in `arch.md`. Search it to learn why a release changed the product.
 
+## v1.14.0
+
+Added:
+- `log` lists the store's saves, newest first, with Mac, user, command, and message.
+- `show SAVE` prints what one save changed; `-V` adds a unified diff for each content change.
+- `restore SAVE TARGET...` returns entries in the store to a recorded save; `pull` still writes the files.
+- `purge TARGET` erases every stored version of a removed entry, such as a leaked secret.
+- Every command that saves the store takes `-m, --message TEXT` to record why.
+- The conflict-copy warning names the shared save and how many saves only each side holds; `st` lists them.
+
+Changed:
+- macfit uses gkit v0.101.0; the first save moves the store to lockbox schema 5.
+- `set` takes its mode as `-M, --mode`; it refuses an octal `-m` value, so an old script fails, not mislabels.
+- `rm` keeps the entry and its versions, so `restore` can bring it back.
+- The save log keeps every save, not the newest 100, because history needs every parent link.
+- The first changing command on a store without history writes a `history start` save first.
+  It runs only after the command's checks and approval pass, so a refused command writes nothing.
+
+Deferred:
+- A `merge` command for diverged store copies, to its own change.
+- A Touch ID check in the approval step, until gkit's nod approver and `approval` package exist.
+
+Decisions:
+- `restore` changes only the store, so `pull` stays the only command that writes files to a Mac.
+- `purge` refuses a live entry and has no flag to skip its prompt, so an agent cannot purge.
+- `restore` and `purge` pass through one approval function, where a later Touch ID check can go.
+- The Director kept `-m` for the message, as in git, and moved the mode flag to `-M`.
+
+Risks:
+- macfit 1.13.2 or earlier refuses a schema 5 store; upgrade every Mac before any Mac saves with 1.14.0.
+- Conflict copies, backups, APFS snapshots, and iCloud versions still hold purged content.
+- The split warning loads each conflict copy on every command, which slows commands while large copies remain.
+
 ## v1.13.0
 
 Changed:

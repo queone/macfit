@@ -64,7 +64,7 @@ func newHarness(t *testing.T) *harness {
 	h := &harness{t: t, out: &bytes.Buffer{}, errb: &bytes.Buffer{}, root: root, home: home,
 		store: filepath.Join(synced, "macfit.store"), keys: &lockbox.MemoryKeyStore{}}
 	h.app = &app{
-		stdout: h.out, stderr: h.errb, keys: h.keys, env: testEnv(home), host: "a", kdf: testKDF, goos: "darwin",
+		stdout: h.out, stderr: h.errb, keys: h.keys, env: testEnv(home), host: "a", user: "tester", kdf: testKDF, goos: "darwin",
 		isTerminal: func() bool { return true },
 		readSecret: func(string) ([]byte, error) { return []byte("pw"), nil },
 		readLine:   func(string) (string, error) { return "", nil },
@@ -74,6 +74,7 @@ func newHarness(t *testing.T) *harness {
 			return update.Result{Current: thisVersion, Skipped: "no network in tests"}, nil
 		},
 	}
+	h.app.approve = h.app.confirmApproval
 	return h
 }
 
@@ -123,7 +124,7 @@ func (h *harness) replaceWithOtherMacSave(base []byte, change func(*lockbox.Stor
 		h.t.Fatal(err)
 	}
 	change(st)
-	if _, err := st.SaveLogged("b", "push from b", testNow); err != nil {
+	if _, err := st.SaveLogged(lockbox.SaveInfo{Host: "b", User: "tester", Action: "push from b", At: testNow}); err != nil {
 		h.t.Fatal(err)
 	}
 	st.Close()
@@ -289,7 +290,7 @@ func TestHelpLayoutMatchesTheOtherUtilities(t *testing.T) {
 			}
 			last = idx
 		}
-		for _, want := range []string{"  -N, --new ", "  -h, -?, --help", "Store path order: -s, then MACFIT_STORE", "plan the restore, or write it with -f", "Print the pull plan; the default", "  render [-o DIR] [-a] [-f]", "  cat TARGET [-H HOST]", "  -o, --out DIR ", "  -a, --all ", "  st ", "  set TARGET [flags]", "  -g, --global ", "  -m, --mode MODE ", "  -F, --from WHICH ", "  -S, --sort FIELD ", "  ls [-S FIELD]", "register live files for this Mac", "status of the store, key, last save, writer version, update, and drift"} {
+		for _, want := range []string{"  -N, --new ", "  -h, -?, --help", "Store path order: -s, then MACFIT_STORE", "plan the restore, or write it with -f", "Print the pull plan; the default", "  render [-o DIR] [-a] [-f]", "  cat TARGET [-H HOST]", "  -o, --out DIR ", "  -a, --all ", "  st ", "  set TARGET [flags]", "  -g, --global ", "  -M, --mode MODE ", "  -m, --message TEXT ", "  log [TARGET...] [-H HOST]", "  show SAVE [-V]", "  restore SAVE TARGET... [-H HOST]", "  purge TARGET [-H HOST]", "  -F, --from WHICH ", "  -S, --sort FIELD ", "  ls [-S FIELD]", "register live files for this Mac", "status of the store, key, last save, writer version, update, and drift"} {
 			if !strings.Contains(out, want) {
 				t.Fatalf("%s: help lacks %q", arg, want)
 			}
@@ -825,7 +826,12 @@ func TestConflictCopyWarning(t *testing.T) {
 		}
 	}
 	_, _, errs := h.run("ls")
-	if !strings.Contains(errs, "sync conflict copies") || !strings.Contains(errs, "macfit 2.store") || !strings.Contains(errs, "macfit (1).store") {
+	for _, n := range []string{"macfit 2.store", "macfit (1).store"} {
+		if !strings.Contains(errs, "warning: sync conflict copy "+filepath.Join(filepath.Dir(h.store), n)+" cannot be read: ") {
+			t.Fatalf("warning for %s: %q", n, errs)
+		}
+	}
+	if strings.Contains(errs, "merge") {
 		t.Fatalf("warning: %q", errs)
 	}
 }

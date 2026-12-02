@@ -103,21 +103,21 @@ func TestSetRebindsAndChangesMode(t *testing.T) {
 		t.Fatalf("ls after rebinding: %q", out)
 	}
 
-	if out := h.mustRun("set", cfg, "-m", "600"); out != line("set", "~/.ssh/config (host np11, mode 0600)") {
+	if out := h.mustRun("set", cfg, "-M", "600"); out != line("set", "~/.ssh/config (host np11, mode 0600)") {
 		t.Fatalf("mode change: %q", out)
 	}
-	if rec := h.lastSave(); rec.Action != "set ~/.ssh/config -m 0600" || rec.Generation != h.generation() {
+	if rec := h.lastSave(); rec.Action != "set ~/.ssh/config -M 0600" || rec.Generation != h.generation() {
 		t.Fatalf("record after a mode change: %+v", rec)
 	}
 	if _, errs := h.mustFail(1, "set", cfg, "-F", "global", "-H", "np11"); !strings.Contains(errs, "already has an entry that is host np11") {
 		t.Fatalf("conflicting rebind: %q", errs)
 	}
-	for _, args := range [][]string{{"set", cfg}, {"set", cfg, "-H", "x", "-g"}, {"set", cfg, "-m", "99"}, {"set", cfg, "-m", "08"}} {
+	for _, args := range [][]string{{"set", cfg}, {"set", cfg, "-H", "x", "-g"}, {"set", cfg, "-M", "99"}, {"set", cfg, "-M", "08"}} {
 		if code, _, _ := h.run(args...); code != 2 {
 			t.Fatalf("%v: code %d, want 2", args, code)
 		}
 	}
-	if _, errs := h.mustFail(1, "set", "~/nothing", "-m", "600"); !strings.Contains(errs, "not registered") {
+	if _, errs := h.mustFail(1, "set", "~/nothing", "-M", "600"); !strings.Contains(errs, "not registered") {
 		t.Fatalf("unknown target: %q", errs)
 	}
 	if _, errs := h.mustFail(1, "set", cfg, "-F", "np12", "-g"); !strings.Contains(errs, "not registered as host np12") {
@@ -140,7 +140,7 @@ func TestLsLayoutOwnershipAndColor(t *testing.T) {
 	if _, err := st.AddVersion(e.ID, []byte("h\n"), "a"); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.Save(); err != nil {
+	if _, err := st.SaveLogged(lockbox.SaveInfo{Host: "a", Action: "test setup", At: testNow}); err != nil {
 		t.Fatal(err)
 	}
 	st.Close()
@@ -206,7 +206,7 @@ func TestPushRefreshesOwnership(t *testing.T) {
 	if err := st.SetOwner(entries[0].ID, lockbox.Ownership{UID: 1, GID: 2, Owner: "u", Group: "g"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.Save(); err != nil {
+	if _, err := st.SaveLogged(lockbox.SaveInfo{Host: "a", Action: "test setup", At: testNow}); err != nil {
 		t.Fatal(err)
 	}
 	st.Close()

@@ -122,8 +122,9 @@ func (a *app) keyRm(ref storeRef, args []string) int {
 
 // keyPassphrase rewraps the key under a new recovery passphrase.
 func (a *app) keyPassphrase(ref storeRef, args []string) int {
-	if len(args) > 0 {
-		a.errorf("key passphrase takes no arguments")
+	flags, pos, err := parseArgs(args, []flagSpec{messageFlag})
+	if err != nil || len(pos) > 0 {
+		a.errorf("key passphrase: usage: macfit key passphrase [-m TEXT]")
 		return 2
 	}
 	if !a.isTerminal() {
@@ -158,7 +159,7 @@ func (a *app) keyPassphrase(ref storeRef, args []string) int {
 		a.errorf("key passphrase: %s", err)
 		return 1
 	}
-	if err := a.save(st, "key passphrase"); err != nil {
+	if err := a.save(st, "key passphrase", flags["--message"]); err != nil {
 		a.errorf("key passphrase: %s", err)
 		return 1
 	}

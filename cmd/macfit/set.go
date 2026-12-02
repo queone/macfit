@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/user"
 	"regexp"
+	"slices"
 	"strconv"
 	"syscall"
 
@@ -69,14 +70,20 @@ func parseMode(s string) (os.FileMode, error) {
 // cmdSet changes one existing entry's Mac binding or stored mode.
 func (a *app) cmdSet(ref storeRef, args []string) int {
 	flags, pos, err := parseArgs(args, []flagSpec{
-		{"-H", "--host", true}, {"-g", "--global", false}, {"-m", "--mode", true}, {"-F", "--from", true},
+		{"-H", "--host", true}, {"-g", "--global", false}, {"-M", "--mode", true}, {"-F", "--from", true}, messageFlag,
 	})
 	newHost, hasHost := flags["--host"]
 	global := flags["--global"] == "true"
 	modeStr, hasMode := flags["--mode"]
 	from, hasFrom := flags["--from"]
 	if err != nil || len(pos) != 1 || (hasHost && global) || (!hasHost && !global && !hasMode) {
-		a.errorf("set: usage: macfit set TARGET [-H HOST | -g] [-m MODE] [-F HOST|global]")
+		a.errorf("set: usage: macfit set TARGET [-H HOST | -g] [-M MODE] [-F HOST|global] [-m TEXT]")
+		return 2
+	}
+	message := flags["--message"]
+	if modePattern.MatchString(message) {
+		// set -m set the mode before -m became the message flag.
+		a.errorf("set: -m is the save message now; to set the mode, use -M %s", message)
 		return 2
 	}
 	var mode os.FileMode
@@ -115,11 +122,23 @@ func (a *app) cmdSet(ref storeRef, args []string) int {
 		}
 		return 1
 	}
+	newBinding := pick.Host
 	if hasHost || global {
-		target := ""
+		newBinding = ""
 		if hasHost {
-			target = newHost
+			newBinding = newHost
 		}
+	}
+	if newBinding != pick.Host && slices.ContainsFunc(all, func(e lockbox.Entry) bool { return e.Target == pick.Target && e.Host == newBinding }) {
+		a.errorf("set: %s already has an entry that is %s", pick.Target, bindingOf(newBinding))
+		return 1
+	}
+	if err := a.ensureHistory(st); err != nil {
+		a.errorf("set: %s", err)
+		return 1
+	}
+	if hasHost || global {
+		target := newBinding
 		if target != pick.Host {
 			err := st.SetHost(pick.ID, target)
 			if errors.Is(err, lockbox.ErrExists) {
@@ -149,9 +168,9 @@ func (a *app) cmdSet(ref storeRef, args []string) int {
 			return 1
 		}
 		pick.Mode = mode.Perm()
-		action += fmt.Sprintf(" -m %04o", pick.Mode)
+		action += fmt.Sprintf(" -M %04o", pick.Mode)
 	}
-	if err := a.save(st, action); err != nil {
+	if err := a.save(st, action, message); err != nil {
 		a.errorf("set: %s", err)
 		return 1
 	}

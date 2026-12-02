@@ -10,6 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"os/user"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -25,7 +26,7 @@ import (
 
 const (
 	programName    = "macfit"
-	programVersion = "1.13.2"
+	programVersion = "1.14.0"
 	// modulePath is the Go module the update check asks the proxy about.
 	modulePath = "github.com/queone/macfit"
 	// installPath is the package the upgrade hint tells the user to install.
@@ -60,6 +61,7 @@ type app struct {
 	keys        lockbox.KeyStore
 	env         lockbox.Env
 	host        string
+	user        string
 	kdf         lockbox.KDF
 	goos        string
 	storeEnv    string
@@ -68,6 +70,9 @@ type app struct {
 	readLine    func(prompt string) (string, error)
 	now         func() time.Time
 	checkUpdate func() (update.Result, error)
+	// approve decides whether a restore or purge may change the store. Both
+	// commands call it, and only it, before they change anything.
+	approve func(approval) error
 }
 
 func newApp() *app {
@@ -78,6 +83,7 @@ func newApp() *app {
 		keys:        lockbox.SecurityKeyStore{Service: "macfit"},
 		env:         lockbox.EnvFromOS(),
 		host:        lockbox.Hostname(lockbox.DefaultExecutor, os.Hostname),
+		user:        currentUser(),
 		kdf:         lockbox.DefaultKDF,
 		goos:        runtime.GOOS,
 		storeEnv:    os.Getenv("MACFIT_STORE"),
@@ -87,7 +93,16 @@ func newApp() *app {
 		checkUpdate: checkUpdate,
 	}
 	a.readLine = a.terminalLine
+	a.approve = a.confirmApproval
 	return a
+}
+
+// currentUser names the OS user for the save log: the login name, else $USER.
+func currentUser() string {
+	if u, err := user.Current(); err == nil && u.Username != "" {
+		return u.Username
+	}
+	return os.Getenv("USER")
 }
 
 // checkUpdate asks the module proxy, at most once a day and once more after
@@ -146,14 +161,18 @@ func helpDoc() help.Doc {
 				{Form: "st", Meaning: "status of the store, key, last save, writer version, update, and drift"},
 				{Form: "init [-N]", Meaning: "unlock an existing store, or create one with -N"},
 				{Form: "add PATH... [-H HOST|-g]", Meaning: "register live files for this Mac and capture them"},
-				{Form: "set TARGET [flags]", Meaning: "change an entry's Mac binding or mode (-H, -g, -m, -F)"},
-				{Form: "rm TARGET [-H HOST]", Meaning: "forget a file and its stored versions"},
+				{Form: "set TARGET [flags]", Meaning: "change an entry's Mac binding or mode (-H, -g, -M, -F)"},
+				{Form: "rm TARGET [-H HOST]", Meaning: "remove a file from the store; its versions stay for restore"},
 				{Form: "ls [-S FIELD]", Meaning: "list entries by host, or by target or captured"},
 				{Form: "push [TARGET...]", Meaning: "send changed live files into the store"},
 				{Form: "pull [TARGET...] [-f]", Meaning: "plan the restore, or write it with -f"},
 				{Form: "diff [TARGET...] [-V]", Meaning: "show drift between the store and this Mac"},
 				{Form: "render [-o DIR] [-a] [-f]", Meaning: "write the stored files into a browsable directory"},
 				{Form: "cat TARGET [-H HOST]", Meaning: "print one stored file"},
+				{Form: "log [TARGET...] [-H HOST]", Meaning: "list the store's saves, newest first"},
+				{Form: "show SAVE [-V]", Meaning: "print what one save changed"},
+				{Form: "restore SAVE TARGET... [-H HOST]", Meaning: "return entries in the store to SAVE; pull writes the files"},
+				{Form: "purge TARGET [-H HOST]", Meaning: "erase a removed entry's stored content for good, after a prompt"},
 				{Form: "key show", Meaning: "store path, key id, keychain and store state"},
 				{Form: "key restore", Meaning: "put the key back in the keychain with the passphrase"},
 				{Form: "key rm [-f]", Meaning: "delete the keychain item after a prompt"},
@@ -164,19 +183,22 @@ func helpDoc() help.Doc {
 				"A TARGET is the template ls shows ($XDG_CONFIG_HOME/git/config) or the live path.",
 				"add binds a file to this Mac unless -g; on a Mac, its own entry wins over a global one.",
 				"Files only: no directories, globs, or symlinks.",
+				"SAVE is a save id from log, or any unique prefix of 4 or more characters.",
+				"Every command that saves the store takes -m TEXT to record why.",
 			}},
 			{Title: "Options", Rows: []help.Row{
 				{Form: "-s, --store PATH", Meaning: "Store file for this command; init -s also remembers it"},
 				{Form: "-N, --new", Meaning: "Create a new store (init)"},
-				{Form: "-H, --host NAME", Meaning: "Bind the entry to another Mac (add, set, rm, cat)"},
+				{Form: "-m, --message TEXT", Meaning: "Record why in the save log (init, add, rm, set, push, restore, purge, key passphrase)"},
+				{Form: "-H, --host NAME", Meaning: "Bind the entry to another Mac (add, set, rm, cat, log, restore, purge)"},
 				{Form: "-g, --global", Meaning: "Make the entry apply on every Mac (add, set)"},
-				{Form: "-m, --mode MODE", Meaning: "Store a new mode, three or four octal digits (set)"},
+				{Form: "-M, --mode MODE", Meaning: "Store a new mode, three or four octal digits (set)"},
 				{Form: "-F, --from WHICH", Meaning: "Pick the entry to change by its binding: a host name or global (set)"},
 				{Form: "-S, --sort FIELD", Meaning: "Sort ls by host (the default), target, or captured, newest first"},
 				{Form: "-l, --literal", Meaning: "Keep the path under ~ instead of an XDG variable (add)"},
 				{Form: "-n, --dry-run", Meaning: "Print the pull plan; the default, kept for scripts"},
 				{Form: "-f, --force", Meaning: "Write the pull plan, overwriting live files that differ; skip the key rm prompt"},
-				{Form: "-V, --verbose", Meaning: "Add a unified diff to diff output"},
+				{Form: "-V, --verbose", Meaning: "Add a unified diff to diff and show output"},
 				{Form: "-o, --out DIR", Meaning: "Render into DIR instead of a fresh private temp directory (render)"},
 				{Form: "-a, --all", Meaning: "Render every stored version too, under versions/ (render)"},
 			}},
@@ -248,6 +270,14 @@ func (a *app) run(args []string) int {
 		return a.cmdRender(ref, vargs)
 	case "cat":
 		return a.cmdCat(ref, vargs)
+	case "log":
+		return a.cmdLog(ref, vargs)
+	case "show":
+		return a.cmdShow(ref, vargs)
+	case "restore":
+		return a.cmdRestore(ref, vargs)
+	case "purge":
+		return a.cmdPurge(ref, vargs)
 	default:
 		a.errorf("unknown command %q; run `macfit help`", verb)
 		return 2
@@ -339,6 +369,9 @@ type flagSpec struct {
 	value bool
 }
 
+// messageFlag is the -m flag every command that saves the store takes.
+var messageFlag = flagSpec{"-m", "--message", true}
+
 // parseArgs separates known flags from positionals. A boolean flag maps to
 // "true"; a value flag maps to its value, given as the next argument or
 // after "=".
@@ -419,8 +452,8 @@ func (a *app) openStore(path string) (*lockbox.Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", path, err)
 	}
-	if copies := lockbox.ConflictCopies(path); len(copies) > 0 {
-		a.errorf("warning: sync conflict copies beside the store: %s", strings.Join(copies, ", "))
+	for _, c := range copySplits(path, key, st) {
+		a.errorf("warning: sync conflict copy %s %s", c.path, c.summary())
 	}
 	if rec, state, err := st.CheckLastSave(a.lastSaveOf(st)); err == nil && state == lockbox.SaveLost {
 		a.errorf("warning: this Mac's last save (%s at %s) is missing from the store; another Mac's copy replaced it. Run it again.",
@@ -430,6 +463,35 @@ func (a *app) openStore(path string) (*lockbox.Store, error) {
 		a.errorf("warning: macfit %s last wrote this store, newer than this %s; run go install %s@%s", v, thisVersion, installPath, v)
 	}
 	return st, nil
+}
+
+// ensureHistory writes a baseline save, recording every entry as it is, when
+// the store's history has not started, so restore can return to the state
+// before the first change. A command calls it only after its checks and any
+// approval pass, just before its first change, so a refusal writes nothing.
+func (a *app) ensureHistory(st *lockbox.Store) error {
+	started, err := historyStarted(st)
+	if err != nil || started {
+		return err
+	}
+	if err := a.save(st, "history start", ""); err != nil {
+		return fmt.Errorf("start the store's history: %w", err)
+	}
+	return nil
+}
+
+// historyStarted reports whether the store's newest save recorded every
+// entry's state.
+func historyStarted(st *lockbox.Store) (bool, error) {
+	saves, err := st.Saves()
+	if err != nil || len(saves) == 0 {
+		return false, err
+	}
+	_, err = st.EntriesAt(saves[0].ID)
+	if errors.Is(err, lockbox.ErrNoHistory) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 // lastSaveFile is where this Mac records its last save to the store with keyID.
@@ -442,9 +504,10 @@ func (a *app) lastSaveOf(st *lockbox.Store) string {
 	return a.lastSaveFile(lockbox.KeyIDString(st.Header.KeyID))
 }
 
-// save writes the store with a save-log row naming action, then records the
-// save as this Mac's last one. A record that cannot be written only warns.
-func (a *app) save(st *lockbox.Store, action string) error {
+// save writes the store with a save-log row naming action and the message
+// that says why, then records the save as this Mac's last one. A record that
+// cannot be written only warns.
+func (a *app) save(st *lockbox.Store, action, message string) error {
 	// Record this macfit as the store's writer unless a newer one already
 	// wrote it, so an older Mac never lowers the version.
 	stored, err := st.WriterVersion()
@@ -456,7 +519,7 @@ func (a *app) save(st *lockbox.Store, action string) error {
 			return err
 		}
 	}
-	r, err := st.SaveLogged(a.host, action, a.now())
+	r, err := st.SaveLogged(lockbox.SaveInfo{Host: a.host, User: a.user, Action: action, Message: message, At: a.now()})
 	if err != nil {
 		return err
 	}
@@ -467,13 +530,13 @@ func (a *app) save(st *lockbox.Store, action string) error {
 }
 
 func (a *app) cmdInit(ref storeRef, args []string) int {
-	flags, pos, err := parseArgs(args, []flagSpec{{"-N", "--new", false}})
+	flags, pos, err := parseArgs(args, []flagSpec{{"-N", "--new", false}, messageFlag})
 	if err != nil || len(pos) > 0 {
-		a.errorf("init: usage: macfit init [-N]")
+		a.errorf("init: usage: macfit init [-N] [-m TEXT]")
 		return 2
 	}
 	if flags["--new"] == "true" {
-		return a.initNew(ref)
+		return a.initNew(ref, flags["--message"])
 	}
 	return a.initUnlock(ref)
 }
@@ -549,7 +612,7 @@ func (a *app) newPassphrase(verb string) ([]byte, int) {
 }
 
 // initNew creates a store, its key, and the passphrase-wrapped recovery copy.
-func (a *app) initNew(ref storeRef) int {
+func (a *app) initNew(ref storeRef, message string) int {
 	if _, err := os.Stat(ref.path); err == nil {
 		a.errorf("init: a store already exists at %s", ref.path)
 		return 1
@@ -593,7 +656,7 @@ func (a *app) initNew(ref storeRef) int {
 		return 1
 	}
 	defer st.Close()
-	if err := a.save(st, "init"); err != nil {
+	if err := a.save(st, "init", message); err != nil {
 		a.errorf("init: write %s: %s", ref.path, err)
 		return 1
 	}
@@ -613,11 +676,11 @@ func forHost(h string) string {
 }
 
 func (a *app) cmdAdd(ref storeRef, args []string) int {
-	flags, pos, err := parseArgs(args, []flagSpec{{"-H", "--host", true}, {"-g", "--global", false}, {"-l", "--literal", false}})
+	flags, pos, err := parseArgs(args, []flagSpec{{"-H", "--host", true}, {"-g", "--global", false}, {"-l", "--literal", false}, messageFlag})
 	_, explicitHost := flags["--host"]
 	global := flags["--global"] == "true"
 	if err != nil || len(pos) == 0 || (explicitHost && global) {
-		a.errorf("add: usage: macfit add PATH... [-H HOST | -g] [-l]")
+		a.errorf("add: usage: macfit add PATH... [-H HOST | -g] [-l] [-m TEXT]")
 		return 2
 	}
 	host, err := a.bindingFor(flags["--host"], explicitHost, global)
@@ -654,7 +717,7 @@ func (a *app) cmdAdd(ref storeRef, args []string) int {
 		if literal {
 			action += " -l"
 		}
-		if err := a.save(st, action); err != nil {
+		if err := a.save(st, action, flags["--message"]); err != nil {
 			a.errorf("add: %s", err)
 			return 1
 		}
@@ -683,9 +746,20 @@ func (a *app) addOne(st *lockbox.Store, p, host string, literal bool) (string, e
 	if literal {
 		target = a.env.Literal(abs)
 	}
+	registered := fmt.Errorf("%s is already registered%s; use `macfit push` to store its current content", target, forHost(host))
+	live, err := st.Entries()
+	if err != nil {
+		return "", err
+	}
+	if slices.ContainsFunc(live, func(e lockbox.Entry) bool { return e.Target == target && e.Host == host }) {
+		return "", registered
+	}
+	if err := a.ensureHistory(st); err != nil {
+		return "", err
+	}
 	e, err := st.AddEntry(target, info.Mode().Perm(), host, fileOwnership(info))
 	if errors.Is(err, lockbox.ErrExists) {
-		return "", fmt.Errorf("%s is already registered%s; use `macfit push` to store its current content", target, forHost(host))
+		return "", registered
 	}
 	if err != nil {
 		return "", err
@@ -711,9 +785,9 @@ func (a *app) targetKeys(arg string) []string {
 }
 
 func (a *app) cmdRm(ref storeRef, args []string) int {
-	flags, pos, err := parseArgs(args, []flagSpec{{"-H", "--host", true}})
+	flags, pos, err := parseArgs(args, []flagSpec{{"-H", "--host", true}, messageFlag})
 	if err != nil || len(pos) != 1 {
-		a.errorf("rm: usage: macfit rm TARGET [-H HOST]")
+		a.errorf("rm: usage: macfit rm TARGET [-H HOST] [-m TEXT]")
 		return 2
 	}
 	st, err := a.openStore(ref.path)
@@ -733,6 +807,10 @@ func (a *app) cmdRm(ref storeRef, args []string) int {
 		a.errorf("rm: %s is not registered%s", pos[0], forHost(host))
 		return 1
 	}
+	if err := a.ensureHistory(st); err != nil {
+		a.errorf("rm: %s", err)
+		return 1
+	}
 	if err := st.RemoveEntry(pick.ID); err != nil {
 		a.errorf("rm: %s", err)
 		return 1
@@ -741,7 +819,7 @@ func (a *app) cmdRm(ref storeRef, args []string) int {
 	if explicit {
 		action += " -H " + host
 	}
-	if err := a.save(st, action); err != nil {
+	if err := a.save(st, action, flags["--message"]); err != nil {
 		a.errorf("rm: %s", err)
 		return 1
 	}
@@ -888,7 +966,7 @@ func (a *app) selected(st *lockbox.Store, args []string) ([]lockbox.Entry, error
 }
 
 func (a *app) cmdPush(ref storeRef, args []string) int {
-	_, pos, err := parseArgs(args, nil)
+	flags, pos, err := parseArgs(args, []flagSpec{messageFlag})
 	if err != nil {
 		a.errorf("push: %s; run `macfit help`", err)
 		return 2
@@ -943,6 +1021,10 @@ func (a *app) cmdPush(ref storeRef, args []string) int {
 			fmt.Fprintln(a.stdout, status("unchanged", e.Target))
 			continue
 		}
+		if err := a.ensureHistory(st); err != nil {
+			a.errorf("push: %s", err)
+			return 1
+		}
 		if !sameOwner {
 			if err := st.SetOwner(e.ID, own); err != nil {
 				a.errorf("push: %s: %s", e.Target, err)
@@ -965,7 +1047,7 @@ func (a *app) cmdPush(ref storeRef, args []string) int {
 		fmt.Fprintln(a.stdout, status("updated", e.Target))
 	}
 	if len(changed) > 0 {
-		if err := a.save(st, "push "+strings.Join(changed, " ")); err != nil {
+		if err := a.save(st, "push "+strings.Join(changed, " "), flags["--message"]); err != nil {
 			a.errorf("push: %s", err)
 			return 1
 		}
@@ -1070,7 +1152,7 @@ func paint(word, line string) string {
 		return color.Org5(line)
 	case "would write", "restored", "added", "updated", "set":
 		return color.Grn5(line)
-	case "symlink":
+	case "symlink", "purged":
 		return color.Red5(line)
 	}
 	return line
@@ -1246,6 +1328,7 @@ func (a *app) cmdSt(ref storeRef, args []string) int {
 		grey("remembered", "none")
 	}
 	var st *lockbox.Store
+	var stKey []byte
 	opens := "yes"
 	file, err := os.ReadFile(ref.path)
 	switch {
@@ -1289,7 +1372,7 @@ func (a *app) cmdSt(ref storeRef, args []string) int {
 			if lerr != nil {
 				opens = "no (" + lerr.Error() + ")"
 			} else {
-				st = loaded
+				st, stKey = loaded, key
 				defer st.Close()
 			}
 		}
@@ -1315,6 +1398,11 @@ func (a *app) cmdSt(ref storeRef, args []string) int {
 	}
 	if copies := lockbox.ConflictCopies(ref.path); len(copies) > 0 {
 		kv("conflict copies", color.Yel5(strings.Join(copies, ", ")))
+		if st != nil {
+			for _, c := range copySplits(ref.path, stKey, st) {
+				a.printSplit(c)
+			}
+		}
 	} else {
 		grey("conflict copies", "none")
 	}

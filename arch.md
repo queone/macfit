@@ -18,7 +18,8 @@ macfit registers live files, captures their content and mode as versions in one 
 - `key.go`: `key show`, `key restore`, `key rm`, and `key passphrase`
 - `set.go`: entry binding and mode changes
 - `render.go`: `render` and `cat`
-- `github.com/queone/gkit/lockbox`: the encrypted store, the key store, the manifest, and the save log
+- `history.go`: `log`, `show`, `restore`, `purge`, the approval step, and the conflict-copy split report
+- `github.com/queone/gkit/lockbox`: the encrypted store, the key store, the manifest, the save log with change history, purge, and divergence
 
 ## Core Files
 
@@ -47,7 +48,11 @@ Integrated audit adoption is the only command-mediated phase exception. It can a
 - The data key lives in the login Keychain under service `macfit`. A passphrase-wrapped copy (Argon2id) sits in the store header, so another Mac unlocks it with the passphrase once.
 - Targets are stored as `$XDG_*`, `$CLAUDE_CONFIG_DIR`, or `~` templates, so a pulled file lands wherever those variables point on that Mac.
 - Only whole-file atomic saves reach the store, which keeps a synced folder safe.
-- Every save adds a row to the store's save log and records it in `$XDG_STATE_HOME/macfit/last-save-KEYID`, so a Mac notices when another Mac's copy replaced its save.
+- Every save adds a row to the store's save log and records it in `$XDG_STATE_HOME/macfit/last-save-KEYID`, so a Mac notices when another Mac's copy replaced its save. The log keeps every save with its parent and the state of each entry it changed, so `restore` can return an entry to any recorded save.
+- `restore` changes only the store; `pull` stays the only command that writes files to a Mac.
+- `restore` and `purge` call one approval function before they change the store, so a later Touch ID check has one place to go.
+- `purge` has no flag to skip its prompt, so it needs a person at a terminal.
+- A store saved by macfit 1.14.0 or later uses lockbox schema 5, which macfit 1.13.2 or earlier refuses.
 - `pull` only plans unless given `-f`, and `pull`, `push`, and `diff` refuse symlinks.
 - lockbox comes from `github.com/queone/gkit` at a pinned version. Raise that version deliberately.
 - The store records the highest macfit version that ever saved it, so a Mac running an older macfit sees a warning instead of silently misreading a newer store.
