@@ -330,7 +330,7 @@ func TestConflictCopyWarningDescribesTheSplit(t *testing.T) {
 
 	_, _, errs := h.run("ls")
 	want := "warning: sync conflict copy " + split + " split from the store after save " + shortID(shared) + " (" +
-		testNow.Format("2006-01-02 15:04:05") + "); the store holds 1 saves the copy lacks; the copy holds 1 saves the store lacks"
+		testNow.Format("2006-01-02 15:04:05") + "); the store holds 1 saves the copy lacks; the copy holds 1 saves the store lacks; run macfit merge '" + split + "'"
 	if !strings.Contains(errs, want) {
 		t.Fatalf("warning %q lacks %q", errs, want)
 	}
@@ -347,7 +347,7 @@ func TestConflictCopyWarningDescribesTheSplit(t *testing.T) {
 	if err := os.WriteFile(stale, base, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, errs := h.run("ls"); !strings.Contains(errs, "the copy holds nothing the store lacks") {
+	if _, _, errs := h.run("ls"); !strings.Contains(errs, "warning: sync conflict copy "+stale+" holds nothing the store lacks; move it aside") {
 		t.Fatalf("stale copy: %q", errs)
 	}
 	os.Remove(stale)
@@ -373,7 +373,7 @@ func TestConflictCopyWarningDescribesTheSplit(t *testing.T) {
 	}
 	_, out, _ = h.run("st")
 	if strings.Contains(errs+out, "merge") {
-		t.Fatalf("output names merge: %q %q", errs, out)
+		t.Fatalf("an unrelated copy cannot merge, yet output names merge: %q %q", errs, out)
 	}
 }
 

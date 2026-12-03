@@ -290,7 +290,7 @@ func TestHelpLayoutMatchesTheOtherUtilities(t *testing.T) {
 			}
 			last = idx
 		}
-		for _, want := range []string{"  -N, --new ", "  -h, -?, --help", "Store path order: -s, then MACFIT_STORE", "plan the restore, or write it with -f", "Print the pull plan; the default", "  render [-o DIR] [-a] [-f]", "  cat TARGET [-H HOST]", "  -o, --out DIR ", "  -a, --all ", "  st ", "  set TARGET [flags]", "  -g, --global ", "  -M, --mode MODE ", "  -m, --message TEXT ", "  log [TARGET...] [-H HOST]", "  show SAVE [-V]", "  restore SAVE TARGET... [-H HOST]", "  purge TARGET [-H HOST]", "  -F, --from WHICH ", "  -S, --sort FIELD ", "  ls [-S FIELD]", "register live files for this Mac", "status of the store, key, last save, writer version, update, and drift"} {
+		for _, want := range []string{"  -N, --new ", "  -h, -?, --help", "Store path order: -s, then MACFIT_STORE", "plan the restore, or write it with -f", "Print the pull plan; the default", "  render [-o DIR] [-a] [-f]", "  cat TARGET [-H HOST]", "  -o, --out DIR ", "  -a, --all ", "  st ", "  set TARGET [flags]", "  -g, --global ", "  -M, --mode MODE ", "  -m, --message TEXT ", "  log [TARGET...] [-H HOST]", "  show SAVE [-V]", "  restore SAVE TARGET... [-H HOST]", "  purge TARGET [-H HOST]", "  merge COPY [-k KEY=this|other]...", "  -k, --keep KEY=this|other ", "  -F, --from WHICH ", "  -S, --sort FIELD ", "  ls [-S FIELD]", "register live files for this Mac", "status of the store, key, last save, writer version, update, and drift"} {
 			if !strings.Contains(out, want) {
 				t.Fatalf("%s: help lacks %q", arg, want)
 			}

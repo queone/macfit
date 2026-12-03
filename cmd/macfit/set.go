@@ -80,6 +80,10 @@ func (a *app) cmdSet(ref storeRef, args []string) int {
 		a.errorf("set: usage: macfit set TARGET [-H HOST | -g] [-M MODE] [-F HOST|global] [-m TEXT]")
 		return 2
 	}
+	if hasHost && newHost == reservedGlobal {
+		a.errorf("set: %s is reserved for entries on every Mac; use -g", reservedGlobal)
+		return 2
+	}
 	message := flags["--message"]
 	if modePattern.MatchString(message) {
 		// set -m set the mode before -m became the message flag.

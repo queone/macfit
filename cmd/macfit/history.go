@@ -136,7 +136,7 @@ func (a *app) cmdLog(ref storeRef, args []string) int {
 			a.errorf("log: %s", err)
 			return 1
 		}
-		host, explicit := flags["--host"]
+		host, explicit := selectHost(flags)
 		touched := map[string]bool{}
 		for _, arg := range pos {
 			pick := a.pickAny(all, arg, host, explicit)
@@ -309,17 +309,17 @@ func (a *app) printContentDiff(st *lockbox.Store, now lockbox.EntryState, prev *
 	fmt.Fprintln(a.stdout)
 }
 
-// approval describes one restore or purge that needs approval before it
-// changes the store.
+// approval describes one restore, purge, or merge that needs approval
+// before it changes the store.
 type approval struct {
-	action  string // "restore" or "purge"
+	action  string // "restore", "purge", or "merge"
 	store   string
 	save    string // the save a restore returns to
 	targets []string
 	prompt  string // what a purge asks
 }
 
-// confirmApproval is the default approve. A restore goes through. A purge
+// confirmApproval is the default approve. A restore or merge goes through. A purge
 // needs a terminal and a yes to its prompt. A Touch ID check can go here.
 func (a *app) confirmApproval(req approval) error {
 	if req.action != "purge" {
@@ -406,7 +406,7 @@ func (a *app) cmdRestore(ref storeRef, args []string) int {
 		a.errorf("restore: %s", err)
 		return 1
 	}
-	host, explicit := flags["--host"]
+	host, explicit := selectHost(flags)
 	var picks []lockbox.Entry
 	var targets []string
 	for _, arg := range pos[1:] {
@@ -443,7 +443,7 @@ func (a *app) cmdRestore(ref storeRef, args []string) int {
 	}
 	action := "restore " + save + " " + strings.Join(targets, " ")
 	if explicit {
-		action += " -H " + host
+		action += " -H " + flags["--host"]
 	}
 	if err := a.save(st, action, flags["--message"]); err != nil {
 		a.errorf("restore: %s", err)
@@ -473,7 +473,7 @@ func (a *app) cmdPurge(ref storeRef, args []string) int {
 		a.errorf("purge: %s", err)
 		return 1
 	}
-	host, explicit := flags["--host"]
+	host, explicit := selectHost(flags)
 	if live := a.pickEntry(slices.DeleteFunc(slices.Clone(all), func(e lockbox.Entry) bool { return e.Removed }), pos[0], host, explicit); live != nil {
 		a.errorf("purge: %s%s is live; run `macfit rm %s` first, then purge it", live.Target, forHost(live.Host), live.Target)
 		return 1
@@ -520,7 +520,7 @@ func (a *app) cmdPurge(ref storeRef, args []string) int {
 	}
 	action := "purge " + pick.Target
 	if explicit {
-		action += " -H " + host
+		action += " -H " + flags["--host"]
 	}
 	if err := a.save(st, action, flags["--message"]); err != nil {
 		a.errorf("purge: %s", err)
@@ -572,19 +572,18 @@ func (c copySplit) summary() string {
 	case c.err != nil:
 		return "cannot be read: " + c.err.Error()
 	}
-	copySide := "nothing the store lacks"
-	if n := len(c.rep.OnlyB); n > 0 {
-		copySide = fmt.Sprintf("%d saves the store lacks", n)
+	if len(c.rep.OnlyB) == 0 {
+		return "holds nothing the store lacks; move it aside"
 	}
-	return fmt.Sprintf("split from the store after save %s (%s); the store holds %d saves the copy lacks; the copy holds %s",
-		shortID(c.rep.Common.ID), c.rep.Common.At.Local().Format(time.DateTime), len(c.rep.OnlyA), copySide)
+	return fmt.Sprintf("split from the store after save %s (%s); the store holds %d saves the copy lacks; the copy holds %d saves the store lacks; run macfit merge '%s'",
+		shortID(c.rep.Common.ID), c.rep.Common.At.Local().Format(time.DateTime), len(c.rep.OnlyA), len(c.rep.OnlyB), c.path)
 }
 
 // printSplit prints one copy's split for st: the summary, then each side's
 // unique saves, up to splitListCap per side.
 func (a *app) printSplit(c copySplit) {
 	fmt.Fprintln(a.stdout, color.Gra4("  "+filepath.Base(c.path)+" "+c.summary()))
-	if c.err != nil {
+	if c.err != nil || len(c.rep.OnlyB) == 0 {
 		return
 	}
 	for _, side := range []struct {
@@ -598,4 +597,237 @@ func (a *app) printSplit(c copySplit) {
 			fmt.Fprintln(a.stdout, color.Gra4(fmt.Sprintf("    %-5s  %d more", side.name, more)))
 		}
 	}
+}
+
+// hostKey names a host binding inside a merge key: the host, or "global".
+func hostKey(host string) string {
+	if host == "" {
+		return reservedGlobal
+	}
+	return host
+}
+
+// splitKeepFlags pulls every -k/--keep KEY=SIDE out of args, since merge
+// takes one per conflict. The rest goes to parseArgs.
+func splitKeepFlags(args []string) (map[string]lockbox.Side, []string, error) {
+	keeps := map[string]lockbox.Side{}
+	var rest []string
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		var val string
+		switch {
+		case arg == "-k" || arg == "--keep":
+			if i+1 >= len(args) {
+				return nil, nil, fmt.Errorf("%s needs KEY=this or KEY=other", arg)
+			}
+			val = args[i+1]
+			i++
+		case strings.HasPrefix(arg, "--keep="):
+			val = strings.TrimPrefix(arg, "--keep=")
+		default:
+			rest = append(rest, arg)
+			continue
+		}
+		eq := strings.LastIndex(val, "=")
+		if eq <= 0 {
+			return nil, nil, fmt.Errorf("-k %q is not KEY=this or KEY=other", val)
+		}
+		switch val[eq+1:] {
+		case "this":
+			keeps[val[:eq]] = lockbox.KeepThis
+		case "other":
+			keeps[val[:eq]] = lockbox.KeepOther
+		default:
+			return nil, nil, fmt.Errorf("-k %q picks %q; the side is this or other", val, val[eq+1:])
+		}
+	}
+	return keeps, rest, nil
+}
+
+// mergeConflict is one gkit merge conflict with the key macfit prints and
+// takes with -k, and the line that describes it.
+type mergeConflict struct {
+	lockbox.Conflict
+	key  string
+	line string
+}
+
+// describeConflicts gives each gkit conflict macfit's key: TARGET@HOST, with
+// global for a global entry. An entry both copies changed is keyed by its
+// target and host at the shared save, and its line shows both sides now.
+func describeConflicts(st *lockbox.Store, shared string, conflicts []lockbox.Conflict) ([]mergeConflict, error) {
+	atShared, err := st.EntriesAt(shared)
+	if err != nil {
+		return nil, err
+	}
+	all, err := st.AllEntries()
+	if err != nil {
+		return nil, err
+	}
+	var out []mergeConflict
+	for _, c := range conflicts {
+		m := mergeConflict{Conflict: c, key: c.Target + "@" + hostKey(c.Host)}
+		other := c.Target + "@" + hostKey(c.Host)
+		m.line = fmt.Sprintf("this copy and the other copy both hold %s", other)
+		// gkit reports an entry each copy added on its own as one changed
+		// entry when both got the same id; it did not exist at the shared
+		// save, so it reads as two copies holding one target.
+		shared := slices.IndexFunc(atShared, func(s lockbox.EntryState) bool { return s.ID == c.ThisID })
+		if c.ThisID != 0 && c.ThisID == c.OtherID && shared >= 0 {
+			m.key = atShared[shared].Target + "@" + hostKey(atShared[shared].Host)
+			this := "removed"
+			if i := slices.IndexFunc(all, func(e lockbox.Entry) bool { return e.ID == c.ThisID }); i >= 0 && !all[i].Removed {
+				this = all[i].Target + "@" + hostKey(all[i].Host)
+			}
+			m.line = fmt.Sprintf("both copies changed this entry: this %s, other %s", this, other)
+		}
+		out = append(out, m)
+	}
+	return out, nil
+}
+
+// planMerge finds every conflict a merge of other into probe would meet with
+// the -k choices in keeps, translating macfit keys to gkit keys. A gkit merge
+// that stops on conflicts changes nothing, so probe stays as loaded until the
+// merge would succeed. It returns the gkit choices, the conflicts still
+// without a side, and the macfit keys that matched a conflict.
+func planMerge(probe, other *lockbox.Store, keeps map[string]lockbox.Side) (map[string]lockbox.Side, []mergeConflict, map[string]bool, lockbox.MergeResult, error) {
+	rep, err := lockbox.Divergence(probe, other)
+	if err != nil {
+		return nil, nil, nil, lockbox.MergeResult{}, err
+	}
+	choices := map[string]lockbox.Side{}
+	used := map[string]bool{}
+	for {
+		res, err := probe.Merge(other, choices)
+		if !errors.Is(err, lockbox.ErrConflicts) {
+			return choices, nil, used, res, err
+		}
+		described, derr := describeConflicts(probe, rep.Common.ID, res.Conflicts)
+		if derr != nil {
+			return nil, nil, nil, lockbox.MergeResult{}, derr
+		}
+		var open []mergeConflict
+		added := false
+		for _, c := range described {
+			side, ok := keeps[c.key]
+			if !ok {
+				open = append(open, c)
+				continue
+			}
+			used[c.key] = true
+			if _, set := choices[c.Key]; !set {
+				choices[c.Key] = side
+				added = true
+			}
+		}
+		if !added {
+			return choices, open, used, res, nil
+		}
+	}
+}
+
+// mergeHint explains a gkit refusal to merge and what to do next.
+func mergeHint(copyPath string, err error) string {
+	switch {
+	case errors.Is(err, lockbox.ErrUnrelated):
+		return copyPath + " shares no save with the store, so it cannot merge"
+	case errors.Is(err, lockbox.ErrNoHistory):
+		return copyPath + " split before the store recorded its history, so it cannot merge"
+	case errors.Is(err, lockbox.ErrMerged):
+		return copyPath + " was merged before and has saves since; move it aside"
+	}
+	return err.Error()
+}
+
+func (a *app) cmdMerge(ref storeRef, args []string) int {
+	keeps, rest, err := splitKeepFlags(args)
+	if err != nil {
+		a.errorf("merge: %s", err)
+		return 2
+	}
+	flags, pos, err := parseArgs(rest, []flagSpec{messageFlag})
+	if err != nil || len(pos) != 1 {
+		a.errorf("merge: usage: macfit merge COPY [-k KEY=this|other]... [-m TEXT]")
+		return 2
+	}
+	copyPath, err := absPath(pos[0])
+	if err != nil {
+		a.errorf("merge: %s", err)
+		return 1
+	}
+	if copyPath == ref.path {
+		a.errorf("merge: %s is the store itself; name a sync conflict copy beside it", pos[0])
+		return 1
+	}
+	st, err := a.openStore(ref.path)
+	if err != nil {
+		a.errorf("merge: %s", err)
+		return 1
+	}
+	defer st.Close()
+	key, err := a.keys.Get(lockbox.KeyIDString(st.Header.KeyID))
+	if err != nil {
+		a.errorf("merge: %s", err)
+		return 1
+	}
+	load := func(path string) (*lockbox.Store, error) {
+		s, err := lockbox.Load(path, key)
+		if err != nil {
+			return nil, fmt.Errorf("open %s: %w", path, err)
+		}
+		return s, nil
+	}
+	probe, err := load(ref.path)
+	if err != nil {
+		a.errorf("merge: %s; nothing saved", err)
+		return 1
+	}
+	defer probe.Close()
+	other, err := load(copyPath)
+	if err != nil {
+		a.errorf("merge: %s; nothing saved", err)
+		return 1
+	}
+	defer other.Close()
+	choices, open, used, res, err := planMerge(probe, other, keeps)
+	if err != nil {
+		a.errorf("merge: %s; nothing saved", mergeHint(pos[0], err))
+		return 1
+	}
+	for k := range keeps {
+		if !used[k] {
+			a.errorf("merge: -k %s names no conflict; nothing saved", k)
+			return 1
+		}
+	}
+	if len(open) > 0 {
+		for _, c := range open {
+			a.errorf("merge: conflict %s: %s", c.key, c.line)
+		}
+		a.errorf("merge: nothing saved; pick a side for each conflict with -k 'KEY=this' or -k 'KEY=other'")
+		return 1
+	}
+	if len(res.Merged) == 0 {
+		fmt.Fprintf(a.stdout, "%s holds nothing the store lacks; nothing to merge, so move it aside\n", pos[0])
+		return 0
+	}
+	if err := a.approve(approval{action: "merge", store: ref.path, targets: []string{copyPath}}); err != nil {
+		a.errorf("merge: %s; nothing saved", err)
+		return 1
+	}
+	res, err = st.Merge(other, choices)
+	if err != nil {
+		a.errorf("merge: %s; nothing saved", mergeHint(pos[0], err))
+		return 1
+	}
+	if err := a.save(st, "merge "+pos[0], flags["--message"]); err != nil {
+		a.errorf("merge: %s", err)
+		return 1
+	}
+	for _, e := range res.Applied {
+		fmt.Fprintln(a.stdout, status("merged", e.Target+forHost(e.Host)))
+	}
+	fmt.Fprintf(a.stdout, "merged %s; move it aside, then run `macfit pull` to see what changes on this Mac\n", pos[0])
+	return 0
 }

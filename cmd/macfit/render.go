@@ -170,7 +170,7 @@ func (a *app) cmdCat(ref storeRef, args []string) int {
 		a.errorf("cat: %s", err)
 		return 1
 	}
-	host, explicit := flags["--host"]
+	host, explicit := selectHost(flags)
 	pick := a.pickEntry(all, pos[0], host, explicit)
 	if pick == nil {
 		a.errorf("cat: %s is not registered%s", pos[0], forHost(host))

@@ -2,6 +2,30 @@
 
 > One section per release, newest first: what the release added, changed, removed, or deferred in the product, its design, and its code, and why. Governance, toolchain, and release mechanics stay in `CHANGELOG.md` and git. Settled design is in `arch.md`. Search it to learn why a release changed the product.
 
+## v1.15.0
+
+Added:
+- `merge COPY` takes in the saves a sync conflict copy holds since the newest save both share.
+- A conflict stops the merge until `-k 'KEY=this'` or `-k 'KEY=other'` picks a side; the merge is then one save.
+- Conflict keys are `TARGET@HOST`, or `TARGET@global` for a global entry.
+
+Changed:
+- macfit uses gkit v0.101.1, so a Mac whose save came back through a merge shows `in store`, not `lost`.
+- The split warning names `run macfit merge 'COPY'` while the copy holds saves the store lacks.
+- Once the copy holds nothing the store lacks, the warning only says to move it aside.
+- The host name `global` is reserved: `add` and `set` refuse `-H global`,
+  and `rm`, `cat`, `log`, `restore`, and `purge` read it as the global entry.
+
+Decisions:
+- `merge` matches attune's `merge COPY`, so both tools follow one model.
+- `merge` changes only the store, never the live files or the copy.
+- `merge` passes through the approval step with no prompt, like `restore`.
+- The Director reserved `global` instead of a new key encoding, which also settles `set -F global`.
+- The Director held `merge` until gkit fixed the last-save check for merged saves.
+
+Risks:
+- A copy that split before the store's `history start` save cannot merge; `merge` refuses and saves nothing.
+
 ## v1.14.0
 
 Added:

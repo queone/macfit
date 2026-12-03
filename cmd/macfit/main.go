@@ -26,7 +26,7 @@ import (
 
 const (
 	programName    = "macfit"
-	programVersion = "1.14.0"
+	programVersion = "1.15.0"
 	// modulePath is the Go module the update check asks the proxy about.
 	modulePath = "github.com/queone/macfit"
 	// installPath is the package the upgrade hint tells the user to install.
@@ -173,6 +173,7 @@ func helpDoc() help.Doc {
 				{Form: "show SAVE [-V]", Meaning: "print what one save changed"},
 				{Form: "restore SAVE TARGET... [-H HOST]", Meaning: "return entries in the store to SAVE; pull writes the files"},
 				{Form: "purge TARGET [-H HOST]", Meaning: "erase a removed entry's stored content for good, after a prompt"},
+				{Form: "merge COPY [-k KEY=this|other]...", Meaning: "take in a sync conflict copy's saves; pull writes the files"},
 				{Form: "key show", Meaning: "store path, key id, keychain and store state"},
 				{Form: "key restore", Meaning: "put the key back in the keychain with the passphrase"},
 				{Form: "key rm [-f]", Meaning: "delete the keychain item after a prompt"},
@@ -189,8 +190,9 @@ func helpDoc() help.Doc {
 			{Title: "Options", Rows: []help.Row{
 				{Form: "-s, --store PATH", Meaning: "Store file for this command; init -s also remembers it"},
 				{Form: "-N, --new", Meaning: "Create a new store (init)"},
-				{Form: "-m, --message TEXT", Meaning: "Record why in the save log (init, add, rm, set, push, restore, purge, key passphrase)"},
-				{Form: "-H, --host NAME", Meaning: "Bind the entry to another Mac (add, set, rm, cat, log, restore, purge)"},
+				{Form: "-m, --message TEXT", Meaning: "Record why in the save log (init, add, rm, set, push, restore, purge, merge, key passphrase)"},
+				{Form: "-k, --keep KEY=this|other", Meaning: "Side merge keeps for one conflict; repeat for each (merge)"},
+				{Form: "-H, --host NAME", Meaning: "Bind the entry to another Mac (add, set), or pick its entry (rm, cat, log, restore, purge); global means the global entry"},
 				{Form: "-g, --global", Meaning: "Make the entry apply on every Mac (add, set)"},
 				{Form: "-M, --mode MODE", Meaning: "Store a new mode, three or four octal digits (set)"},
 				{Form: "-F, --from WHICH", Meaning: "Pick the entry to change by its binding: a host name or global (set)"},
@@ -278,6 +280,8 @@ func (a *app) run(args []string) int {
 		return a.cmdRestore(ref, vargs)
 	case "purge":
 		return a.cmdPurge(ref, vargs)
+	case "merge":
+		return a.cmdMerge(ref, vargs)
 	default:
 		a.errorf("unknown command %q; run `macfit help`", verb)
 		return 2
@@ -367,6 +371,20 @@ type flagSpec struct {
 	short string
 	long  string
 	value bool
+}
+
+// reservedGlobal is the host name that stands for a global entry, in merge
+// keys and in a selecting -H, so no Mac binding may use it.
+const reservedGlobal = "global"
+
+// selectHost reads -H for a command that picks an entry: global names the
+// global entry, as set -F global does.
+func selectHost(flags map[string]string) (string, bool) {
+	host, explicit := flags["--host"]
+	if host == reservedGlobal {
+		host = ""
+	}
+	return host, explicit
 }
 
 // messageFlag is the -m flag every command that saves the store takes.
@@ -683,6 +701,10 @@ func (a *app) cmdAdd(ref storeRef, args []string) int {
 		a.errorf("add: usage: macfit add PATH... [-H HOST | -g] [-l] [-m TEXT]")
 		return 2
 	}
+	if explicitHost && flags["--host"] == reservedGlobal {
+		a.errorf("add: %s is reserved for entries on every Mac; use -g", reservedGlobal)
+		return 2
+	}
 	host, err := a.bindingFor(flags["--host"], explicitHost, global)
 	if err != nil {
 		a.errorf("add: %s", err)
@@ -801,7 +823,7 @@ func (a *app) cmdRm(ref storeRef, args []string) int {
 		a.errorf("rm: %s", err)
 		return 1
 	}
-	host, explicit := flags["--host"]
+	host, explicit := selectHost(flags)
 	pick := a.pickEntry(all, pos[0], host, explicit)
 	if pick == nil {
 		a.errorf("rm: %s is not registered%s", pos[0], forHost(host))
@@ -817,7 +839,7 @@ func (a *app) cmdRm(ref storeRef, args []string) int {
 	}
 	action := "rm " + pick.Target
 	if explicit {
-		action += " -H " + host
+		action += " -H " + flags["--host"]
 	}
 	if err := a.save(st, action, flags["--message"]); err != nil {
 		a.errorf("rm: %s", err)
@@ -1150,7 +1172,7 @@ func paint(word, line string) string {
 		return color.Yel5(line)
 	case "?":
 		return color.Org5(line)
-	case "would write", "restored", "added", "updated", "set":
+	case "would write", "restored", "added", "updated", "set", "merged":
 		return color.Grn5(line)
 	case "symlink", "purged":
 		return color.Red5(line)
