@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 1.15.1 | macfit merge keys escape % and @ in the target and host, as gkit v0.101.2 does |
 | 1.15.0 | AC14 macfit merge takes in a sync conflict copy; host name global is reserved |
 | 1.14.0 | AC12 adopt Govna v0.110.0; AC13 macfit log, show, restore, purge, split warning |
 | 1.13.2 | AC11 adopt Govna governance files v0.109.0 |

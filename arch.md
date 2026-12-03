@@ -51,7 +51,7 @@ Integrated audit adoption is the only command-mediated phase exception. It can a
 - Every save adds a row to the store's save log and records it in `$XDG_STATE_HOME/macfit/last-save-KEYID`, so a Mac notices when another Mac's copy replaced its save. The log keeps every save with its parent and the state of each entry it changed, so `restore` can return an entry to any recorded save.
 - `restore` changes only the store; `pull` stays the only command that writes files to a Mac.
 - `restore`, `purge`, and `merge` call one approval function before they change the store, so a later Touch ID check has one place to go.
-- `merge` follows attune's `merge COPY`: every conflict needs a `-k` side, keyed `TARGET@HOST`, and the merge is one save. It finds the conflicts on a second, throwaway load of the store, so nothing changes before approval.
+- `merge` follows attune's `merge COPY`: every conflict needs a `-k` side, keyed `TARGET@HOST` with `%` and `@` escaped as gkit does, and the merge is one save. It finds the conflicts on a second, throwaway load of the store, so nothing changes before approval.
 - `purge` has no flag to skip its prompt, so it needs a person at a terminal.
 - A store saved by macfit 1.14.0 or later uses lockbox schema 5, which macfit 1.13.2 or earlier refuses.
 - `pull` only plans unless given `-f`, and `pull`, `push`, and `diff` refuse symlinks.

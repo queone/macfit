@@ -2,6 +2,16 @@
 
 > One section per release, newest first: what the release added, changed, removed, or deferred in the product, its design, and its code, and why. Governance, toolchain, and release mechanics stay in `CHANGELOG.md` and git. Settled design is in `arch.md`. Search it to learn why a release changed the product.
 
+## v1.15.1
+
+Changed:
+- macfit uses gkit v0.101.2, which escapes `%` and `@` in each target and host of a merge conflict key.
+- merge keys write `%` as `%25` and `@` as `%40` inside TARGET and HOST, so each entry has its own key.
+- Keys with no `%` or `@`, such as `TARGET@global`, stay the same.
+
+Decisions:
+- The Director chose direct handling with no acceptance criteria document.
+
 ## v1.15.0
 
 Added:

@@ -130,6 +130,34 @@ func TestMergeStopsOnATargetBothCopiesAdded(t *testing.T) {
 	}
 }
 
+func TestMergeKeyEscapesPercentAndAt(t *testing.T) {
+	for _, tc := range []struct{ target, host, want string }{
+		{"~/.n", "a", "~/.n@a"},
+		{"~/.n", "", "~/.n@global"},
+		{"~/.n@", "a", "~/.n%40@a"},
+		{"~/.n", "@a", "~/.n@%40a"},
+		{"~/.n%40", "a", "~/.n%2540@a"},
+		{"~/a@b", "c", "~/a%40b@c"},
+		{"~/a", "b@c", "~/a@b%40c"},
+	} {
+		if got := mergeKey(tc.target, tc.host); got != tc.want {
+			t.Errorf("mergeKey(%q, %q) = %q, want %q", tc.target, tc.host, got, tc.want)
+		}
+	}
+}
+
+func TestMergeStopsOnATargetWithPercentAndAt(t *testing.T) {
+	h, _ := trackedFile(t, "one\n")
+	cp := h.splitCopy("macfit 2.store", func(st *lockbox.Store) { addOnCopy(t, st, "~/.n@x%", "a", "theirs\n") })
+	h.mustRun("add", h.write(".n@x%", "ours\n", 0o644))
+	const key = "~/.n%40x%25@a"
+	h.refuses(1, "merge: conflict "+key+": this copy and the other copy both hold "+key, "merge", cp)
+	h.mustRun("merge", cp, "-k", key+"=other")
+	if got := h.mustRun("cat", "~/.n@x%"); got != "theirs\n" {
+		t.Fatalf("other side: %q", got)
+	}
+}
+
 func TestMergeKeysARebindByTheSharedSave(t *testing.T) {
 	h, _ := trackedFile(t, "one\n")
 	cp := h.splitCopy("macfit 2.store", func(st *lockbox.Store) {

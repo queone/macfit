@@ -607,6 +607,16 @@ func hostKey(host string) string {
 	return host
 }
 
+// keyEscaper writes % as %25 and @ as %40, as gkit does in its conflict keys,
+// so the one @ in a merge key always splits target from host.
+var keyEscaper = strings.NewReplacer("%", "%25", "@", "%40")
+
+// mergeKey is the key merge prints and takes with -k for an entry with this
+// target and host: TARGET@HOST, or TARGET@global for a global entry.
+func mergeKey(target, host string) string {
+	return keyEscaper.Replace(target) + "@" + keyEscaper.Replace(hostKey(host))
+}
+
 // splitKeepFlags pulls every -k/--keep KEY=SIDE out of args, since merge
 // takes one per conflict. The rest goes to parseArgs.
 func splitKeepFlags(args []string) (map[string]lockbox.Side, []string, error) {
@@ -652,9 +662,9 @@ type mergeConflict struct {
 	line string
 }
 
-// describeConflicts gives each gkit conflict macfit's key: TARGET@HOST, with
-// global for a global entry. An entry both copies changed is keyed by its
-// target and host at the shared save, and its line shows both sides now.
+// describeConflicts gives each gkit conflict macfit's key from mergeKey. An
+// entry both copies changed is keyed by its target and host at the shared
+// save, and its line shows both sides now.
 func describeConflicts(st *lockbox.Store, shared string, conflicts []lockbox.Conflict) ([]mergeConflict, error) {
 	atShared, err := st.EntriesAt(shared)
 	if err != nil {
@@ -666,18 +676,18 @@ func describeConflicts(st *lockbox.Store, shared string, conflicts []lockbox.Con
 	}
 	var out []mergeConflict
 	for _, c := range conflicts {
-		m := mergeConflict{Conflict: c, key: c.Target + "@" + hostKey(c.Host)}
-		other := c.Target + "@" + hostKey(c.Host)
+		m := mergeConflict{Conflict: c, key: mergeKey(c.Target, c.Host)}
+		other := mergeKey(c.Target, c.Host)
 		m.line = fmt.Sprintf("this copy and the other copy both hold %s", other)
 		// gkit reports an entry each copy added on its own as one changed
 		// entry when both got the same id; it did not exist at the shared
 		// save, so it reads as two copies holding one target.
 		shared := slices.IndexFunc(atShared, func(s lockbox.EntryState) bool { return s.ID == c.ThisID })
 		if c.ThisID != 0 && c.ThisID == c.OtherID && shared >= 0 {
-			m.key = atShared[shared].Target + "@" + hostKey(atShared[shared].Host)
+			m.key = mergeKey(atShared[shared].Target, atShared[shared].Host)
 			this := "removed"
 			if i := slices.IndexFunc(all, func(e lockbox.Entry) bool { return e.ID == c.ThisID }); i >= 0 && !all[i].Removed {
-				this = all[i].Target + "@" + hostKey(all[i].Host)
+				this = mergeKey(all[i].Target, all[i].Host)
 			}
 			m.line = fmt.Sprintf("both copies changed this entry: this %s, other %s", this, other)
 		}
