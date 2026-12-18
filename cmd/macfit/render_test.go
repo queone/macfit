@@ -61,6 +61,7 @@ func modeOf(t *testing.T, p string) fs.FileMode {
 }
 
 func TestRenderDefaultTreeAndManifest(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	renderFixture(h)
 	out := h.mustRun("render")
@@ -136,6 +137,7 @@ func TestRenderDefaultTreeAndManifest(t *testing.T) {
 }
 
 func TestRenderOutDirRules(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	renderFixture(h)
 	out := filepath.Join(h.root, "out")
@@ -168,6 +170,7 @@ func TestRenderOutDirRules(t *testing.T) {
 }
 
 func TestRenderAllVersions(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	live := h.write(".bashrc", "one\n", 0o644)
@@ -199,6 +202,7 @@ func TestRenderAllVersions(t *testing.T) {
 }
 
 func TestRenderAndCatAreReadOnly(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	bashrc, gitcfg := renderFixture(h)
 	storeBefore, _ := os.ReadFile(h.store)
@@ -218,6 +222,7 @@ func TestRenderAndCatAreReadOnly(t *testing.T) {
 }
 
 func TestCatPrintsExactBytesAndSelectsHosts(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	noNL := h.write(".hushlogin", "no newline at end", 0o644)
@@ -254,6 +259,7 @@ func TestCatPrintsExactBytesAndSelectsHosts(t *testing.T) {
 }
 
 func TestRenderPathMapping(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"~/.bashrc":                   "HOME/.bashrc",
 		"~":                           "HOME",

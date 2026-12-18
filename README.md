@@ -95,7 +95,9 @@ Install the latest release:
 go install github.com/queone/macfit/cmd/macfit@latest
 ```
 
-Or clone this repository and run `./build.sh`, which tests, builds, and installs `macfit`.
+Or clone this repository, check out a release tag, and run `./build.sh`, which tests, builds, and installs `macfit`. It
+needs Bash 5.0 or later first on `PATH`, such as from `brew install bash`. From any other commit, or with local changes,
+the build installs `macfit` into a private folder and prints its path.
 
 ## History
 macfit lived in [gkit](https://github.com/queone/gkit) through gkit v0.87.0 (macfit v1.8.0), then moved to this repository. Its encrypted store code is gkit's `lockbox` package, which macfit imports.

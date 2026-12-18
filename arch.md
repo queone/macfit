@@ -24,21 +24,15 @@ macfit registers live files, captures their content and mode as versions in one 
 ## Core Files
 
 - `AGENTS.md`: base governance contract
-- `plan.md`: prioritized roadmap and approved direction
-- `build.sh`: self-contained build / release-prep / release script (Bash 3.2+, no external tools)
-- `govna/development-cycle.md`: workflow from roadmap through release
-- `govna/ac-template.md`: acceptance-criteria template for new work
-- `govna/build-release.md`: build, test, and release rules
+- `plan.md`: ideas to explore
+- `build.sh`: the `gavel` launcher for the build, release prep, and release (Bash 5.0+)
+- `gavel/ac-template.md`: acceptance-criteria template for new work
+- `gavel/build-release.md`: build, test, and release rules
+- `gavel/development-guidelines.md`: code conventions
 
 ## Data And Control Flow
 
 Each command resolves the store path (`-s`, then `MACFIT_STORE`, then the remembered path, then `$XDG_DATA_HOME/macfit/macfit.store`), reads the key from the login Keychain, and decrypts the store into memory. It runs, then seals the store again and replaces the file atomically.
-
-## AC Lifecycle Control Flow
-
-The governed change path is `Draft → Audit → Refine → Implement → Ratify → Package`. Draft creates the AC; Audit, Refine, Implement, and Ratify are the four AC phases; Package is post-Ratify release preparation and is not a fifth phase.
-
-Integrated audit adoption is the only command-mediated phase exception. It can advance one emitted adoption AC through immediate Audit and no-edit Refine, but it cannot enter Implement. Every unpackaged AC with implementation in the unreleased state enters the pending release batch, including work awaiting Ratify. A private pre-Implement calculation prevents that complete batch from growing beyond one 80-byte prefix-plus-summary message. Package requires every member to be Ratified, rejects excluded implemented work, and rechecks the complete batch before prep. A named request such as `Package AC<N>+AC<M>` establishes a fitting multi-AC batch; a standalone Package alias reuses the complete batch already established in the active session.
 
 ## Architecture Notes
 
@@ -58,6 +52,10 @@ Integrated audit adoption is the only command-mediated phase exception. It can a
 - lockbox comes from `github.com/queone/gkit` at a pinned version. Raise that version deliberately.
 - The store records the highest macfit version that ever saved it, so a Mac running an older macfit sees a warning instead of silently misreading a newer store.
 - `st` is the only command that makes a network request: gkit's `update` package asks the Go module proxy for the latest release at most once a day and once more after an upgrade. macfit only reports a newer release and never installs itself, because a self-updating tool that holds the store key would turn a compromised repository into code execution on every Mac.
+
+## Product Direction
+
+A single-purpose CLI that keeps Mac config files in one encrypted store and restores them on any Mac.
 
 ## Conventions
 

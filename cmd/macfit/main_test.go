@@ -245,6 +245,7 @@ func (h *harness) pointer() string {
 }
 
 func TestVersionAndHelp(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	for _, arg := range []string{"--version", "-v", "v", "version"} {
 		if code, out, errs := h.runRaw(arg); code != 0 || out != "macfit v"+programVersion+"\n" || errs != "" {
@@ -269,6 +270,7 @@ func TestVersionAndHelp(t *testing.T) {
 }
 
 func TestHelpLayoutMatchesTheOtherUtilities(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	for _, arg := range []string{"help", "-h", "-?", "--help", "h"} {
 		code, out, _ := h.runRaw(arg)
@@ -298,6 +300,7 @@ func TestHelpLayoutMatchesTheOtherUtilities(t *testing.T) {
 	}
 }
 
+//gavel:serial switches gkit's color state with color.SetEnabled and color.Set256
 func TestHelpHeaderAndHeadingsAreColoredLikeSkout(t *testing.T) {
 	h := newHarness(t)
 	plain := color.ClearCode(usage())
@@ -333,6 +336,7 @@ func TestHelpHeaderAndHeadingsAreColoredLikeSkout(t *testing.T) {
 // The root README points readers to the help instead of copying it, so the
 // two can never drift apart.
 func TestReadmePointsToHelpWithoutACopy(t *testing.T) {
+	t.Parallel()
 	b, err := os.ReadFile("../../README.md")
 	if err != nil {
 		t.Fatal(err)
@@ -358,6 +362,7 @@ func helpCopyLine(line string) bool {
 }
 
 func TestHelpCopyLineTellsAHelpLineFromAnExample(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		line string
 		want bool
@@ -377,6 +382,7 @@ func TestHelpCopyLineTellsAHelpLineFromAnExample(t *testing.T) {
 }
 
 func TestPlatformGuard(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.app.goos = "linux"
 	for _, verb := range []string{"init", "st", "add", "set", "rm", "ls", "push", "pull", "diff", "key", "render", "cat"} {
@@ -394,6 +400,7 @@ func TestPlatformGuard(t *testing.T) {
 }
 
 func TestStoreResolutionOrder(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	def := filepath.Join(h.home, ".local", "share", "macfit", "macfit.store")
 	_, out, _ := h.runRaw("key", "show")
@@ -422,6 +429,7 @@ func TestStoreResolutionOrder(t *testing.T) {
 }
 
 func TestInitNewCreatesAndRefuses(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	code, out, errs := h.runRaw("init", "-N")
 	if code != 0 || !strings.Contains(out, "store created at ") {
@@ -473,6 +481,7 @@ func TestInitNewCreatesAndRefuses(t *testing.T) {
 }
 
 func TestInitUnlocksAndRemembers(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if _, errs := h.mustFail(1, "init"); !strings.Contains(errs, "init -N") {
 		t.Fatalf("init without store: %q", errs)
@@ -514,6 +523,7 @@ func TestInitUnlocksAndRemembers(t *testing.T) {
 	}
 }
 
+//gavel:serial changes the working folder with t.Chdir
 func TestRelativeStoreFlagIsMadeAbsolute(t *testing.T) {
 	h := newHarness(t)
 	if err := os.MkdirAll(filepath.Join(h.root, "rel"), 0o755); err != nil {
@@ -531,6 +541,7 @@ func TestRelativeStoreFlagIsMadeAbsolute(t *testing.T) {
 }
 
 func TestInitRefusalsChangeNothing(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.app.isTerminal = func() bool { return false }
 	if _, errs := h.mustFail(1, "init", "-N"); !strings.Contains(errs, "init needs a terminal") {
@@ -559,6 +570,7 @@ func TestInitRefusalsChangeNothing(t *testing.T) {
 }
 
 func TestAddPushDiffPullRoundTrip(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	rel := ".config/git/config"
@@ -677,6 +689,7 @@ func TestAddPushDiffPullRoundTrip(t *testing.T) {
 }
 
 func TestAddSeveralFilesInOneRun(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	a := h.write(".bash_logout", "a\n", 0o644)
@@ -708,6 +721,7 @@ func TestAddSeveralFilesInOneRun(t *testing.T) {
 }
 
 func TestAddRefusesDuplicatesAndNonFiles(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	live := h.write(".bashrc", "x\n", 0o644)
@@ -745,6 +759,7 @@ func TestAddRefusesDuplicatesAndNonFiles(t *testing.T) {
 }
 
 func TestPullRefusesSymlink(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	live := h.write(".bashrc", "real\n", 0o644)
@@ -773,6 +788,7 @@ func TestPullRefusesSymlink(t *testing.T) {
 }
 
 func TestHostBoundEntriesWinOnTheirHost(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	live := h.write(".bashrc", "shared\n", 0o644)
@@ -818,6 +834,7 @@ func TestHostBoundEntriesWinOnTheirHost(t *testing.T) {
 }
 
 func TestConflictCopyWarning(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	for _, n := range []string{"macfit 2.store", "macfit (1).store"} {
@@ -854,6 +871,7 @@ func outcomeFixture(h *harness) {
 	}
 }
 
+//gavel:serial switches gkit's color state with color.SetEnabled
 func TestStatusLinesAreColoredByOutcome(t *testing.T) {
 	h := newHarness(t)
 	outcomeFixture(h)
@@ -913,6 +931,7 @@ func TestStatusLinesAreColoredByOutcome(t *testing.T) {
 }
 
 func TestStatusWordsArePaddedToOneColumn(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	outcomeFixture(h)
 	for _, args := range [][]string{{"pull"}, {"push"}} {
@@ -934,6 +953,7 @@ func TestStatusWordsArePaddedToOneColumn(t *testing.T) {
 	}
 }
 
+//gavel:serial switches gkit's color state with color.SetEnabled
 func TestDiffBlockIsQuietAndSetOff(t *testing.T) {
 	h := newHarness(t)
 	h.mustRun("init", "-N")
@@ -975,6 +995,7 @@ func TestDiffBlockIsQuietAndSetOff(t *testing.T) {
 }
 
 func TestPullPlansByDefaultAndWritesWithForce(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	outcomeFixture(h)
 	want := line("unchanged", "~/.profile") + line("would overwrite", "~/.bashrc") +
@@ -1016,6 +1037,7 @@ func TestPullPlansByDefaultAndWritesWithForce(t *testing.T) {
 }
 
 func TestUnifiedDiff(t *testing.T) {
+	t.Parallel()
 	got := unifiedDiff("s", "l", []byte("a\nb\nc\n"), []byte("a\nx\nc\nd\n"))
 	want := "--- s\n+++ l\n@@ -1,3 +1,4 @@\n a\n-b\n+x\n c\n+d\n"
 	if got != want {
@@ -1027,6 +1049,7 @@ func TestUnifiedDiff(t *testing.T) {
 }
 
 func TestParseArgs(t *testing.T) {
+	t.Parallel()
 	specs := []flagSpec{{"-H", "--host", true}, {"-l", "--literal", false}}
 	flags, pos, err := parseArgs([]string{"a", "-H", "np10", "--literal", "b", "--", "-c"}, specs)
 	if err != nil || flags["--host"] != "np10" || flags["--literal"] != "true" || strings.Join(pos, ",") != "a,b,-c" {
@@ -1045,6 +1068,7 @@ func TestParseArgs(t *testing.T) {
 }
 
 func TestStoreEnvironmentAndFlagErrors(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.app.storeEnv = filepath.Join(h.root, "synced", "env.store")
 	if code, out, errs := h.runRaw("init", "-N"); code != 0 || !strings.Contains(out, "env.store") || strings.Contains(out, "remembered") {
@@ -1063,6 +1087,7 @@ func TestStoreEnvironmentAndFlagErrors(t *testing.T) {
 }
 
 func TestEmptyFileRoundTrip(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	live := h.write(".hushlogin", "", 0o644)
@@ -1086,6 +1111,7 @@ func TestEmptyFileRoundTrip(t *testing.T) {
 	}
 }
 
+//gavel:serial switches gkit's color state with color.SetEnabled
 func TestStatusScreen(t *testing.T) {
 	h := newHarness(t)
 	h.mustRun("init", "-N")
@@ -1205,6 +1231,7 @@ func TestStatusScreen(t *testing.T) {
 	}
 }
 
+//gavel:serial switches gkit's color state with color.SetEnabled
 func TestStatusDriftAgreesWithDiff(t *testing.T) {
 	h := newHarness(t)
 	outcomeFixture(h)
@@ -1254,6 +1281,7 @@ func TestStatusDriftAgreesWithDiff(t *testing.T) {
 	}
 }
 
+//gavel:serial switches gkit's color state with color.SetEnabled
 func TestStatusDriftListStopsAtCap(t *testing.T) {
 	h := newHarness(t)
 	h.mustRun("init", "-N")
@@ -1283,6 +1311,7 @@ func TestStatusDriftListStopsAtCap(t *testing.T) {
 	}
 }
 
+//gavel:serial sets HOME and NO_UPDATE_CHECK with t.Setenv and switches gkit's color state
 func TestStatusUpdateLine(t *testing.T) {
 	h := newHarness(t)
 	h.mustRun("init", "-N")
@@ -1329,6 +1358,12 @@ func TestStatusUpdateLine(t *testing.T) {
 		}
 	}
 
+	// The production check derives its cache folder from HOME; keep it in a temporary home.
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if dir, err := update.CacheDir(programName); err != nil || !strings.HasPrefix(dir, home+string(filepath.Separator)) {
+		t.Fatalf("update cache folder %q (err %v) is not under the temporary home %q", dir, err, home)
+	}
 	t.Setenv("NO_UPDATE_CHECK", "1")
 	h.app.checkUpdate = checkUpdate
 	if out := h.mustRun("st"); !strings.Contains(out, "\nupdate: skipped (NO_UPDATE_CHECK is set)\n") {
@@ -1361,6 +1396,7 @@ func (h *harness) writerVersion() string {
 	return v
 }
 
+//gavel:serial switches gkit's color state with color.SetEnabled
 func TestWriterVersion(t *testing.T) {
 	h := newHarness(t)
 	h.mustRun("init", "-N")
@@ -1408,6 +1444,7 @@ func TestWriterVersion(t *testing.T) {
 }
 
 func TestStatusWithoutWriterVersion(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	key, err := lockbox.NewKey()
 	if err != nil {
@@ -1437,6 +1474,7 @@ func TestStatusWithoutWriterVersion(t *testing.T) {
 	}
 }
 
+//gavel:serial switches gkit's color state with color.SetEnabled
 func TestPushAndDiffRefuseSymlinks(t *testing.T) {
 	h := newHarness(t)
 	h.mustRun("init", "-N")
@@ -1483,12 +1521,14 @@ func mustNotPrompt(t *testing.T) func(string) (string, error) {
 // The help screen follows the shared standard: three header lines, then the
 // sections the renderer accepts, with the standard rows left to the renderer.
 func TestHelpDocFollowsTheStandard(t *testing.T) {
+	t.Parallel()
 	if err := helpDoc().Check(); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestEverySaveRecordsTheCommand(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	check := func(want string) {
@@ -1576,6 +1616,7 @@ func lostWarning(rec lockbox.LastSave) string {
 		rec.Action, rec.At.Local().Format(time.DateTime))
 }
 
+//gavel:serial switches gkit's color state with color.SetEnabled
 func TestLostSaveIsReportedUntilThisMacSavesAgain(t *testing.T) {
 	h, lost := lostSaveSetup(t)
 	out, errs := h.mustFail(1, "st")
@@ -1620,6 +1661,7 @@ func TestLostSaveIsReportedUntilThisMacSavesAgain(t *testing.T) {
 }
 
 func TestRerunningTheLostCommandClearsIt(t *testing.T) {
+	t.Parallel()
 	h, lost := lostSaveSetup(t)
 	if _, errs := h.mustFail(0, "push", "~/.bashrc"); errs != lostWarning(lost) {
 		t.Fatalf("re-run push: stderr %q", errs)
@@ -1634,6 +1676,7 @@ func TestRerunningTheLostCommandClearsIt(t *testing.T) {
 }
 
 func TestLastSaveStaysInStoreUnderAnotherMacsLaterSave(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	h.mustRun("add", h.write(".bashrc", "one\n", 0o644))
@@ -1653,6 +1696,7 @@ func TestLastSaveStaysInStoreUnderAnotherMacsLaterSave(t *testing.T) {
 }
 
 func TestLastSaveNoneAndUnknown(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	rec := h.lastSave()
@@ -1704,6 +1748,7 @@ func TestLastSaveNoneAndUnknown(t *testing.T) {
 }
 
 func TestUnwritableRecordOnlyWarns(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	blocker := filepath.Join(h.root, "state-is-a-file")

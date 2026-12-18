@@ -60,6 +60,7 @@ func (h *harness) refuses(want int, msg string, args ...string) {
 }
 
 func TestMessageFlagRecordsWhyInTheLog(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	live := h.write(".bashrc", "one\n", 0o644)
@@ -77,6 +78,7 @@ func TestMessageFlagRecordsWhyInTheLog(t *testing.T) {
 }
 
 func TestLogListsSavesNewestFirstAndFiltersByTarget(t *testing.T) {
+	t.Parallel()
 	h, live := trackedFile(t, "one\n")
 	h.mustRun("add", h.write(".zshrc", "z\n", 0o644))
 	h.write(".bashrc", "two\n", 0o644)
@@ -94,6 +96,7 @@ func TestLogListsSavesNewestFirstAndFiltersByTarget(t *testing.T) {
 }
 
 func TestShowNamesWhatASaveChanged(t *testing.T) {
+	t.Parallel()
 	h, _ := trackedFile(t, "one\n")
 	h.mustRun("set", "~/.bashrc", "-M", "600")
 	h.write(".bashrc", "two\n", 0o600)
@@ -126,6 +129,7 @@ func TestShowNamesWhatASaveChanged(t *testing.T) {
 }
 
 func TestRestoreChangesOnlyTheStore(t *testing.T) {
+	t.Parallel()
 	h, live := trackedFile(t, "one\n")
 	first := h.newestSave()
 	h.write(".bashrc", "two\n", 0o644)
@@ -152,6 +156,7 @@ func TestRestoreChangesOnlyTheStore(t *testing.T) {
 }
 
 func TestRestoreBringsBackARemovedEntry(t *testing.T) {
+	t.Parallel()
 	h, live := trackedFile(t, "one\n")
 	first := h.newestSave()
 	h.mustRun("rm", live)
@@ -168,6 +173,7 @@ func TestRestoreBringsBackARemovedEntry(t *testing.T) {
 }
 
 func TestRestoreRefusesAndSavesNothing(t *testing.T) {
+	t.Parallel()
 	h, live := trackedFile(t, "one\n")
 	first := h.newestSave()
 	h.refuses(1, "no save ffffffff in the store; run `macfit log`", "restore", "ffffffff", live)
@@ -227,6 +233,7 @@ func TestRestoreRefusesAndSavesNothing(t *testing.T) {
 }
 
 func TestPurgeErasesARemovedEntryAfterAPrompt(t *testing.T) {
+	t.Parallel()
 	h, live := trackedFile(t, "secret\n")
 	h.write(".bashrc", "still secret\n", 0o644)
 	h.mustRun("push")
@@ -277,6 +284,7 @@ func TestPurgeErasesARemovedEntryAfterAPrompt(t *testing.T) {
 }
 
 func TestPurgeRefusals(t *testing.T) {
+	t.Parallel()
 	h, live := trackedFile(t, "one\n")
 	h.refuses(1, "~/.bashrc, host a is live; run `macfit rm ~/.bashrc` first", "purge", live)
 	h.mustRun("rm", live)
@@ -287,6 +295,7 @@ func TestPurgeRefusals(t *testing.T) {
 }
 
 func TestRestoreAndPurgeGoThroughApprove(t *testing.T) {
+	t.Parallel()
 	h, live := trackedFile(t, "one\n")
 	first := h.newestSave()
 	h.mustRun("rm", live)
@@ -303,6 +312,7 @@ func TestRestoreAndPurgeGoThroughApprove(t *testing.T) {
 }
 
 func TestConflictCopyWarningDescribesTheSplit(t *testing.T) {
+	t.Parallel()
 	h, _ := trackedFile(t, "one\n")
 	shared := h.newestSave()
 	dir := filepath.Dir(h.store)
@@ -378,6 +388,7 @@ func TestConflictCopyWarningDescribesTheSplit(t *testing.T) {
 }
 
 func TestSetRefusesAnOldModeFlag(t *testing.T) {
+	t.Parallel()
 	h, _ := trackedFile(t, "one\n")
 	h.refuses(2, "-m is the save message now; to set the mode, use -M 600", "set", "~/.bashrc", "-H", "b", "-m", "600")
 	h.mustRun("set", "~/.bashrc", "-M", "600", "-m", "tighten")
@@ -387,6 +398,7 @@ func TestSetRefusesAnOldModeFlag(t *testing.T) {
 }
 
 func TestEverySavingCommandTakesAMessage(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N", "-m", "new store")
 	live := h.write(".bashrc", "one\n", 0o644)
@@ -435,6 +447,7 @@ func noHistoryStore(t *testing.T, h *harness) {
 }
 
 func TestFirstChangeOnAStoreWithoutHistoryWritesABaseline(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	noHistoryStore(t, h)
 	h.mustRun("add", h.write(".bashrc", "one\n", 0o644))
@@ -452,6 +465,7 @@ func TestFirstChangeOnAStoreWithoutHistoryWritesABaseline(t *testing.T) {
 }
 
 func TestRefusedCommandsOnAStoreWithoutHistoryWriteNothing(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	noHistoryStore(t, h)
 	if err := os.MkdirAll(filepath.Join(h.home, "adir"), 0o755); err != nil {
@@ -471,6 +485,7 @@ func TestRefusedCommandsOnAStoreWithoutHistoryWriteNothing(t *testing.T) {
 }
 
 func TestPurgeOfOneVersionUsesTheSingular(t *testing.T) {
+	t.Parallel()
 	h, live := trackedFile(t, "one\n")
 	h.mustRun("rm", live)
 	var prompt string

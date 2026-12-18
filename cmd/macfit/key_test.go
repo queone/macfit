@@ -9,6 +9,7 @@ import (
 )
 
 func TestKeyLifecycle(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	out := h.mustRun("key", "show")
@@ -76,6 +77,7 @@ func TestKeyLifecycle(t *testing.T) {
 }
 
 func TestKeyPassphraseRewrapsTheKey(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	live := h.write(".bashrc", "x\n", 0o644)
@@ -129,6 +131,7 @@ func TestKeyPassphraseRewrapsTheKey(t *testing.T) {
 }
 
 func TestKeyUsageErrors(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	for _, args := range [][]string{{"key"}, {"key", "bogus"}, {"key", "show", "extra"}, {"key", "rm", "--nope"}} {
 		if code, _, _ := h.run(args...); code != 2 {

@@ -65,6 +65,7 @@ func bothChanged(t *testing.T) (*harness, string) {
 }
 
 func TestMergeTakesInACopysSaves(t *testing.T) {
+	t.Parallel()
 	h, _ := trackedFile(t, "one\n")
 	cp := h.splitCopy("macfit 2.store", func(st *lockbox.Store) { addOnCopy(t, st, "~/.zshrc", "a", "z\n") })
 	before, err := os.ReadFile(cp)
@@ -89,6 +90,7 @@ func TestMergeTakesInACopysSaves(t *testing.T) {
 }
 
 func TestMergeStopsOnAnEntryBothCopiesChanged(t *testing.T) {
+	t.Parallel()
 	h, cp := bothChanged(t)
 	h.refuses(1, "merge: conflict ~/.bashrc@a: both copies changed this entry: this ~/.bashrc@a, other ~/.bashrc@a", "merge", cp)
 	_, errs := h.mustFail(1, "merge", cp)
@@ -112,6 +114,7 @@ func TestMergeStopsOnAnEntryBothCopiesChanged(t *testing.T) {
 }
 
 func TestMergeStopsOnATargetBothCopiesAdded(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		host, flag, key string
 	}{{"a", "", "~/.zshrc@a"}, {"", "-g", "~/.zshrc@global"}} {
@@ -131,6 +134,7 @@ func TestMergeStopsOnATargetBothCopiesAdded(t *testing.T) {
 }
 
 func TestMergeKeyEscapesPercentAndAt(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ target, host, want string }{
 		{"~/.n", "a", "~/.n@a"},
 		{"~/.n", "", "~/.n@global"},
@@ -147,6 +151,7 @@ func TestMergeKeyEscapesPercentAndAt(t *testing.T) {
 }
 
 func TestMergeStopsOnATargetWithPercentAndAt(t *testing.T) {
+	t.Parallel()
 	h, _ := trackedFile(t, "one\n")
 	cp := h.splitCopy("macfit 2.store", func(st *lockbox.Store) { addOnCopy(t, st, "~/.n@x%", "a", "theirs\n") })
 	h.mustRun("add", h.write(".n@x%", "ours\n", 0o644))
@@ -159,6 +164,7 @@ func TestMergeStopsOnATargetWithPercentAndAt(t *testing.T) {
 }
 
 func TestMergeKeysARebindByTheSharedSave(t *testing.T) {
+	t.Parallel()
 	h, _ := trackedFile(t, "one\n")
 	cp := h.splitCopy("macfit 2.store", func(st *lockbox.Store) {
 		must(t, st.SetHost(entryNamed(t, st, "~/.bashrc").ID, "b"))
@@ -173,6 +179,7 @@ func TestMergeKeysARebindByTheSharedSave(t *testing.T) {
 }
 
 func TestMergeKeepsAPurgeFromTheCopy(t *testing.T) {
+	t.Parallel()
 	h, _ := trackedFile(t, "secret\n")
 	cp := h.splitCopy("macfit 2.store", func(st *lockbox.Store) {
 		id := entryNamed(t, st, "~/.bashrc").ID
@@ -196,6 +203,7 @@ func TestMergeKeepsAPurgeFromTheCopy(t *testing.T) {
 }
 
 func TestMergeRefusesAndSavesNothing(t *testing.T) {
+	t.Parallel()
 	h, _ := trackedFile(t, "one\n")
 	dir := filepath.Dir(h.store)
 	h.refuses(1, "is the store itself", "merge", h.store)
@@ -240,6 +248,7 @@ func mustRead(t *testing.T, p string) []byte {
 }
 
 func TestMergeOfACopyWithNothingNewSavesNothing(t *testing.T) {
+	t.Parallel()
 	h, _ := trackedFile(t, "one\n")
 	cp := filepath.Join(filepath.Dir(h.store), "macfit 2.store")
 	must(t, os.WriteFile(cp, mustRead(t, h.store), 0o600))
@@ -253,6 +262,7 @@ func TestMergeOfACopyWithNothingNewSavesNothing(t *testing.T) {
 }
 
 func TestMergeGoesThroughApprove(t *testing.T) {
+	t.Parallel()
 	h, _ := trackedFile(t, "one\n")
 	cp := h.splitCopy("macfit 2.store", func(st *lockbox.Store) { addOnCopy(t, st, "~/.zshrc", "a", "z\n") })
 	var asked []string
@@ -267,6 +277,7 @@ func TestMergeGoesThroughApprove(t *testing.T) {
 }
 
 func TestSplitWarningAfterMerge(t *testing.T) {
+	t.Parallel()
 	h, _ := trackedFile(t, "one\n")
 	cp := h.splitCopy("macfit 2.store", func(st *lockbox.Store) { addOnCopy(t, st, "~/.zshrc", "a", "z\n") })
 	if _, _, errs := h.run("ls"); !strings.Contains(errs, "; run macfit merge '"+cp+"'") {
@@ -284,6 +295,7 @@ func TestSplitWarningAfterMerge(t *testing.T) {
 }
 
 func TestMergeBringsAnotherMacsLostSaveBack(t *testing.T) {
+	t.Parallel()
 	h, _ := trackedFile(t, "one\n")
 	base := mustRead(t, h.store)
 
@@ -319,6 +331,7 @@ func TestMergeBringsAnotherMacsLostSaveBack(t *testing.T) {
 }
 
 func TestMergeKeepsDifferentFilesAddedOnBothCopies(t *testing.T) {
+	t.Parallel()
 	h, _ := trackedFile(t, "one\n")
 	cp := h.splitCopy("macfit 2.store", func(st *lockbox.Store) { addOnCopy(t, st, "~/.vimrc", "a", "v\n") })
 	h.mustRun("add", h.write(".zshrc", "z\n", 0o644))
@@ -333,12 +346,14 @@ func TestMergeKeepsDifferentFilesAddedOnBothCopies(t *testing.T) {
 // A split before the recorded history cannot be built through macfit, so
 // check its hint directly.
 func TestMergeHintForASplitBeforeTheHistory(t *testing.T) {
+	t.Parallel()
 	if got := mergeHint("c.store", lockbox.ErrNoHistory); got != "c.store split before the store recorded its history, so it cannot merge" {
 		t.Fatalf("hint: %q", got)
 	}
 }
 
 func TestMergeIntoAStoreWithNoSavesWritesNothing(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	noHistoryStore(t, h)
 	cp := filepath.Join(filepath.Dir(h.store), "macfit 2.store")
@@ -358,6 +373,7 @@ func TestMergeIntoAStoreWithNoSavesWritesNothing(t *testing.T) {
 }
 
 func TestGlobalIsAReservedHostName(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	live := h.write(".bashrc", "everywhere\n", 0o644)

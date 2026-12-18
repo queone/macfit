@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 1.15.2 | AC15 macfit v1.15.2 moves from Govna to gavel v0.70.0; tests run in parallel |
 | 1.15.1 | macfit merge keys escape % and @ in the target and host, as gkit v0.101.2 does |
 | 1.15.0 | AC14 macfit merge takes in a sync conflict copy; host name global is reserved |
 | 1.14.0 | AC12 adopt Govna v0.110.0; AC13 macfit log, show, restore, purge, split warning |

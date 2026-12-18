@@ -12,6 +12,7 @@ import (
 )
 
 func TestAddBindsToThisMacUnlessTold(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	a := h.write(".a", "a\n", 0o644)
@@ -53,6 +54,7 @@ func TestAddBindsToThisMacUnlessTold(t *testing.T) {
 }
 
 func TestSetRebindsAndChangesMode(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.app.host = "np11"
 	h.mustRun("init", "-N")
@@ -125,6 +127,7 @@ func TestSetRebindsAndChangesMode(t *testing.T) {
 	}
 }
 
+//gavel:serial switches gkit's color state with color.SetEnabled
 func TestLsLayoutOwnershipAndColor(t *testing.T) {
 	h := newHarness(t)
 	h.mustRun("init", "-N")
@@ -197,6 +200,7 @@ func TestLsLayoutOwnershipAndColor(t *testing.T) {
 }
 
 func TestPushRefreshesOwnership(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.mustRun("init", "-N")
 	live := h.write(".bashrc", "x\n", 0o644)
@@ -226,6 +230,7 @@ func TestPushRefreshesOwnership(t *testing.T) {
 }
 
 func TestParseMode(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]os.FileMode{"600": 0o600, "0644": 0o644, "755": 0o755} {
 		if got, err := parseMode(in); err != nil || got != want {
 			t.Fatalf("parseMode(%s) = %o, %v", in, got, err)
@@ -239,6 +244,7 @@ func TestParseMode(t *testing.T) {
 }
 
 func TestLsSortsByHostThenTargetAndByFlag(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.app.host = "np11"
 	h.mustRun("init", "-N")
