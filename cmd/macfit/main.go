@@ -26,7 +26,7 @@ import (
 
 const (
 	programName    = "macfit"
-	programVersion = "1.15.7"
+	programVersion = "1.15.8"
 	// modulePath is the Go module the update check asks the proxy about.
 	modulePath = "github.com/queone/macfit"
 	// installPath is the package the upgrade hint tells the user to install.

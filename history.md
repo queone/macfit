@@ -13,8 +13,8 @@ Decisions:
 - A test that changes the working folder, the environment, or gkit's color state runs serial.
   All other tests run in parallel.
 - The update-line test sets `HOME` to a temporary folder, so no test reaches this Mac's real home.
-- The Director removed Govna's `preserve.txt`, because gavel never replaces `README.md` or `CHANGELOG.md`.
-- The Director kept both repeated practice bullets word for word, so the move changes no rule.
+- Govna's `preserve.txt` is gone, because gavel never replaces `README.md` or `CHANGELOG.md`.
+- Both repeated practice bullets stay word for word, so the move changes no rule.
 - `README.md` says that `./build.sh` installs macfit only from a clean release tag, as gavel does.
 
 Risks:
@@ -26,7 +26,7 @@ Risks:
 ## v1.15.1
 
 Decisions:
-- The Director chose direct handling with no acceptance criteria document.
+- This change was handled directly, with no acceptance criteria document.
 
 ## v1.15.0
 
@@ -34,8 +34,8 @@ Decisions:
 - `merge` matches attune's `merge COPY`, so both tools follow one model.
 - `merge` changes only the store, never the live files or the copy.
 - `merge` passes through the approval step with no prompt, like `restore`.
-- The Director reserved `global` instead of a new key encoding, which also settles `set -F global`.
-- The Director held `merge` until gkit fixed the last-save check for merged saves.
+- `global` is reserved, instead of a new key encoding, which also settles `set -F global`.
+- `merge` waited until gkit fixed the last-save check for merged saves.
 
 Risks:
 - A copy that split before the store's `history start` save cannot merge; `merge` refuses and saves nothing.
@@ -46,7 +46,7 @@ Decisions:
 - `restore` changes only the store, so `pull` stays the only command that writes files to a Mac.
 - `purge` refuses a live entry and has no flag to skip its prompt, so an agent cannot purge.
 - `restore` and `purge` pass through one approval function, where a later Touch ID check can go.
-- The Director kept `-m` for the message, as in git, and moved the mode flag to `-M`.
+- `-m` stays for the message, as in git, and the mode flag moves to `-M`.
 
 Risks:
 - macfit 1.13.2 or earlier refuses a schema 5 store; upgrade every Mac before any Mac saves with 1.14.0.
@@ -56,7 +56,7 @@ Risks:
 ## v1.13.0
 
 Decisions:
-- The Director chose direct handling with no acceptance criteria document.
+- This change was handled directly, with no acceptance criteria document.
 
 Risks:
 - A failed cache write now goes unreported, so every `st` asks the proxy until the write succeeds.
@@ -64,7 +64,7 @@ Risks:
 ## v1.12.0
 
 Decisions:
-- The Director kept the cache-write case out of this release, to keep the change to the display rule.
+- The cache-write case stays out of this release, to keep the change to the display rule.
 
 Risks:
 - The first `st` after this upgrade asks the proxy once more, because older caches record no running version.
