@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`gavel` v0.87.0 owns the text above `## Project Rules` in `AGENTS.md`, the text above
+`gavel` v0.90.0 owns the text above `## Project Rules` in `AGENTS.md`, the text above
 `## Project Practices` in guides, and all of `build.sh` and `gavel/ac-template.md`.
 Update these only with `gavel update`. Report faults in the `gavel` repository.
 Edit local sections below those headings here.
@@ -60,6 +60,10 @@ Edit local sections below those headings here.
 - Preserve unrelated local changes.
 - Include tests in the same pass as every code change.
 - Write each test of a fix so that it fails without the fix.
+- Group defects by the promise they break. Fix each kind across the whole change, or ask the Director to put
+  it out of scope. If evidence from any source shows a kind recurred, even after a report or in another
+  session, show that the existing or next fix covers every in-scope case. If you cannot, hold only that fix
+  and ask the Director to choose a design that removes the kind or to accept it as a known limit.
 - Update affected docs in the same pass. Keep `README.md` to what a new user needs to start; put edge cases
   and detailed behavior in an `arch.md` Behavior section.
 - When you shorten instructions, keep each rule's requirements, scope, exceptions, limits,
@@ -136,9 +140,6 @@ Edit local sections below those headings here.
 - Tell the reviewer that the AC's Out Of Scope list and each risk accepted in `history.md` are settled; treat
   a finding that needs one of them as settled, and name it in the report.
 - For a change, ask the reviewer to check scope, side effects, and each Summary promise.
-- Fix the kind of hole a finding shows across the whole change, or ask the Director to put that kind out of scope.
-  If that kind recurs in a later round, show why the next fix covers every in-scope case, or ask the Director
-  before making it.
 - Open each review request with the Director's own words and the text of each `plan.md` idea they name.
 - List together each choice the request did not make, yours or one the reviewer names; ask a numbered
   question, with your recommendation, only where the Director has a real choice.
