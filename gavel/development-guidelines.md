@@ -13,6 +13,9 @@ Keep repo-specific practices in `## Project Practices`; the shared text above it
 
 - Test every new function and error path in the implementation pass.
 - Add no test whose only job is to prove that behavior previously rejected or withdrawn stays gone.
+- When you remove a behavior, remove its obsolete checks in the same change, including checks that
+  only prove it stays gone. Remove a test if no checks remain. Keep or add checks for what the Director
+  or the project contract still requires, including a specific refusal.
 - Test each documented command against isolated test state: check its stdout, stderr, exit status and
   saved state.
 - In the test of a failure, when its error names a recovery command, run it from the failed state, then
