@@ -85,11 +85,6 @@ func (a *app) cmdSet(ref storeRef, args []string) int {
 		return 2
 	}
 	message := flags["--message"]
-	if modePattern.MatchString(message) {
-		// set -m set the mode before -m became the message flag.
-		a.errorf("set: -m is the save message now; to set the mode, use -M %s", message)
-		return 2
-	}
 	var mode os.FileMode
 	if hasMode {
 		if mode, err = parseMode(modeStr); err != nil {

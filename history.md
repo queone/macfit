@@ -5,6 +5,15 @@
 The full text up to v1.15.1, with the blocks that some bullets here refer to, is in
 `git show v1.15.1:./history.md`, run from this folder.
 
+## v1.16.0
+
+Decisions:
+- `set` no longer refuses a `-m` value that looks like a mode, since no user still passes the form from before
+  v1.14.0. It is a message like any other.
+
+Risks:
+- An old script that passes a mode with `-m` and also `-H`, `-g` or `-M` saves that mode as a message.
+
 ## v1.15.2
 
 Decisions:

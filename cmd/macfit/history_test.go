@@ -387,16 +387,6 @@ func TestConflictCopyWarningDescribesTheSplit(t *testing.T) {
 	}
 }
 
-func TestSetRefusesAnOldModeFlag(t *testing.T) {
-	t.Parallel()
-	h, _ := trackedFile(t, "one\n")
-	h.refuses(2, "-m is the save message now; to set the mode, use -M 600", "set", "~/.bashrc", "-H", "b", "-m", "600")
-	h.mustRun("set", "~/.bashrc", "-M", "600", "-m", "tighten")
-	if r := h.saves()[0]; r.Action != "set ~/.bashrc -M 0600" || r.Message != "tighten" {
-		t.Fatalf("set save: %+v", r)
-	}
-}
-
 func TestEverySavingCommandTakesAMessage(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
@@ -413,6 +403,11 @@ func TestEverySavingCommandTakesAMessage(t *testing.T) {
 		if got[action] != want {
 			t.Fatalf("%s message %q, want %q (all: %v)", action, got[action], want, got)
 		}
+	}
+	h2, _ := trackedFile(t, "one\n")
+	h2.mustRun("set", "~/.bashrc", "-M", "600", "-m", "tighten")
+	if r := h2.saves()[0]; r.Action != "set ~/.bashrc -M 0600" || r.Message != "tighten" {
+		t.Fatalf("set save: %+v", r)
 	}
 }
 
