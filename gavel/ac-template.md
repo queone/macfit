@@ -33,7 +33,7 @@ Name each setup and each attacker that the change does not defend against.
 
 ## Acceptance Tests
 
-Write one test per pass/fail behavior, with an exact check that fails without any fix it proves.
+Write one test per pass/fail behavior, with an exact check; for a defect fix, make the check fail without the fix.
 Write each test in at most three lines: the behavior and its check.
 Label each test `[Automated]` or `[Manual]` and `[Pre-release gate]` or `[Post-release verification]`.
 Prefer automated pre-release tests; use post-release only when automated regression coverage already gates the behavior class.

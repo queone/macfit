@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`gavel` v0.90.0 owns the text above `## Project Rules` in `AGENTS.md`, the text above
+`gavel` v0.93.0 owns the text above `## Project Rules` in `AGENTS.md`, the text above
 `## Project Practices` in guides, and all of `build.sh` and `gavel/ac-template.md`.
 Update these only with `gavel update`. Report faults in the `gavel` repository.
 Edit local sections below those headings here.
@@ -87,7 +87,8 @@ Edit local sections below those headings here.
 - Report every failed, skipped, or unrun check and every residual risk.
 - Give a result for each `[Automated]` test, and name each `[Manual]` test and other check that only the
   Director can make.
-- Name each follow-up idea in the report; write it to `plan.md` only when the Director says so.
+- Name each follow-up idea in the report; write it to `plan.md` only when the Director says so, apart from
+  the release's item of unfixed findings and residual risks.
 - Record in an AC's Status only what a new session needs to continue: the approval and its decisions, the
   work left, and the open items, open review findings included. Leave the rest of each review to the report.
 - Name the release batch in the report of a finished change, and end each reply with
@@ -124,6 +125,8 @@ Edit local sections below those headings here.
 - Stop when a required check fails, a before-release test has not passed, or a Director decision is open.
 - Before `./build.sh prep` runs, write each decision the release makes and each risk it accepts in
   `history.md`, in plain words.
+- Before prep, put each finding left unfixed and each residual risk, except what `history.md` records, in
+  one `plan.md` item.
 - Report each after-release test to the Director before prep runs, and keep it out of `history.md`.
 - Before prep, check that the release message names every AC in the batch and no other.
 - Remove an idea from `plan.md` in the release that ships it.
