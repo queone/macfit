@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`gavel` v0.93.0 owns the text above `## Project Rules` in `AGENTS.md`, the text above
+`gavel` v0.95.0 owns the text above `## Project Rules` in `AGENTS.md`, the text above
 `## Project Practices` in guides, and all of `build.sh` and `gavel/ac-template.md`.
 Update these only with `gavel update`. Report faults in the `gavel` repository.
 Edit local sections below those headings here.
@@ -87,8 +87,10 @@ Edit local sections below those headings here.
 - Report every failed, skipped, or unrun check and every residual risk.
 - Give a result for each `[Automated]` test, and name each `[Manual]` test and other check that only the
   Director can make.
-- Name each follow-up idea in the report; write it to `plan.md` only when the Director says so, apart from
-  the release's item of unfixed findings and residual risks.
+- When you report a finished change that leaves findings or risks open that `history.md` does not record,
+  put them in one `plan.md` item that names the change in words, and name the item in the report.
+- Name each follow-up idea beyond those findings and risks in the report; write it to `plan.md` only when
+  the Director says so.
 - Record in an AC's Status only what a new session needs to continue: the approval and its decisions, the
   work left, and the open items, open review findings included. Leave the rest of each review to the report.
 - Name the release batch in the report of a finished change, and end each reply with
@@ -125,8 +127,9 @@ Edit local sections below those headings here.
 - Stop when a required check fails, a before-release test has not passed, or a Director decision is open.
 - Before `./build.sh prep` runs, write each decision the release makes and each risk it accepts in
   `history.md`, in plain words.
-- Before prep, put each finding left unfixed and each residual risk, except what `history.md` records, in
-  one `plan.md` item.
+- Before prep, for each change in the batch, make its `plan.md` item of findings and risks list exactly
+  those still open that `history.md` does not record; write the item if it is missing and has something to
+  list, naming the change in words, and remove it if it is empty.
 - Report each after-release test to the Director before prep runs, and keep it out of `history.md`.
 - Before prep, check that the release message names every AC in the batch and no other.
 - Remove an idea from `plan.md` in the release that ships it.
