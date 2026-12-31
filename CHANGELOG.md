@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 1.16.2 | Update gavel to v0.98.0 |
 | 1.16.1 | Update gavel to v0.97.0 |
 | 1.16.0 | AC16 set saves a mode-like -m value as a message instead of refusing it |
 | 1.15.11 | Update gavel shared files to v0.95.0 |

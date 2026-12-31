@@ -23,6 +23,14 @@ Keep repo-specific practices in `## Project Practices`; the shared text above it
 - Document every coverage gap caused by out-of-scope mocking infrastructure.
 - Label tests that require live systems or manual verification as `[Manual]`.
 
+## Utility Names
+
+- Give each new or renamed utility a name that says what it does and is easy to say aloud;
+  people read a name even when only agents run the utility.
+- Keep the name short and clear; one that agents run in the background may be longer than one
+  people type.
+- Put the details in the utility's help.
+
 ## CLI Usage Formatting
 
 - Apply these rules to every command-line utility's help and version output.
