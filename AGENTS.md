@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`gavel` v0.98.0 owns the text above `## Project Rules` in `AGENTS.md`, the text above
+`gavel` v0.99.0 owns the text above `## Project Rules` in `AGENTS.md`, the text above
 `## Project Practices` in guides, and all of `build.sh` and `gavel/ac-template.md`.
 Update these only with `gavel update`. Report faults in the `gavel` repository.
 Edit local sections below those headings here.
@@ -47,7 +47,8 @@ Edit local sections below those headings here.
 - Bring each other problem to the Director with the AC, as a numbered question with a recommendation.
 - Back each recommendation with a test in the AC, so `Implement` approves a known behavior.
 - Record each decision the Director gives with the approval in the AC, and make its tests match, before you start.
-- End each reply with `Awaiting Implement.` while a plan waits for approval.
+- End a reply with `Awaiting Implement.` when the plan's approval is the Director's next step. When another
+  Director action must come first, end with that request instead.
 - Make no implementation edit until the Director sends `Implement` as a command; it approves the plan with
   each of your recommendations.
 
@@ -94,8 +95,9 @@ Edit local sections below those headings here.
   the Director says so.
 - Record in an AC's Status only what a new session needs to continue: the approval and its decisions, the
   work left, and the open items, open review findings included. Leave the rest of each review to the report.
-- Name the release batch in the report of a finished change, and end each reply with
-  `Awaiting Package or rel.` while that change waits for release.
+- Name the release batch in the report of a finished change. End a reply with `Awaiting Package or rel.` when
+  `Package` or `rel` is the Director's next step. When another Director action must come first, such as a
+  manual test, end with that request instead.
 - Stop after the report for the Director's review.
 
 ## Approvals And Git
